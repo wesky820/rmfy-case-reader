@@ -21,6 +21,12 @@ windows/dist/
 windows/out/
 windows/app-web/
 
+# Promo generator temporary artifacts
+promo/node_modules/
+promo/frames/
+promo/*.mp4
+promo/*.wav
+
 # macOS & general system/log files
 .DS_Store
 .AppleDouble

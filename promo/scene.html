@@ -1,0 +1,2617 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+<title>人民法院案例库阅读器 v0.4.0 — Product Film Scene</title>
+<style>
+  :root {
+    --ivory-0: #FAF8F3;
+    --ivory-1: #F5F2EA;
+    --ivory-2: #EAE4D8;
+    --ivory-3: #DFD8C8;
+    --desk: #F1EFEB;
+    --sheet: #FFFFFF;
+    --sepia-sheet: #FBF6E9;
+    --ink: #181A1C;
+    --ink-soft: #52565B;
+    --ink-mute: #888D93;
+    --rule: #E5E1D8;
+    --rule-strong: #CFC9BC;
+    --navy: #162A4C;
+    --accent: #1D4E89;
+    --accent-soft: rgba(29, 78, 137, 0.10);
+    --crimson: #A83431;
+    --crimson-badge: #B91C1C;
+    --civil-blue: #1D4ED8;
+    --admin-teal: #0F766E;
+    --exec-amber: #B45309;
+    --guiding-gold: #9A6316;
+    --syllabus: #8B5A2B;
+    --gold: #D8A657;
+    --hl-amber: rgba(255, 210, 86, 0.48);
+    --emerald: #15803D;
+    --font-serif: "Songti SC", "STSong", "Source Han Serif SC", "Noto Serif CJK SC", serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Enforce 100% deterministic frame rendering — ZERO CSS transitions or animations */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    transition: none !important;
+    animation: none !important;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #F6F4EE;
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  #viewport {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: radial-gradient(1250px 760px at 50% 42%, #FBF9F4 0%, #F3EFE6 56%, #E7E1D5 100%);
+  }
+
+  /* Subtle warm morning light sweep & studio ambient glow */
+  #morning-light {
+    position: absolute;
+    inset: -200px;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 540px at 32% 26%, rgba(255, 252, 244, 0.88) 0%, rgba(255, 248, 234, 0.25) 48%, transparent 75%),
+      linear-gradient(116deg, transparent 22%, rgba(255, 251, 240, 0.62) 44%, rgba(246, 234, 210, 0.22) 56%, transparent 74%);
+    will-change: transform, opacity;
+  }
+
+  /* Delicate editorial paper grain */
+  #paper-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.032;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 220px 220px;
+    z-index: 90;
+  }
+
+  /* Subtle architectural grid lines in background for Act 1/5/6 depth */
+  #studio-horizon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 360px;
+    background: linear-gradient(180deg, rgba(226, 219, 206, 0) 0%, rgba(220, 212, 197, 0.42) 100%);
+    pointer-events: none;
+  }
+
+  /* =========================================================================
+     ACT 1: POETIC OPENING CARD
+     ========================================================================= */
+  #act1-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .emblem-wrap {
+    width: 108px;
+    height: 108px;
+    border-radius: 25px;
+    box-shadow:
+      0 22px 46px rgba(22, 42, 76, 0.20),
+      0 6px 14px rgba(22, 42, 76, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    margin-bottom: 30px;
+    overflow: hidden;
+  }
+
+  .act1-eyebrow {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    color: var(--syllabus);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .act1-title {
+    font-family: var(--font-serif);
+    font-size: 62px;
+    font-weight: 700;
+    color: #16181B;
+    margin: 0 0 18px;
+    line-height: 1.2;
+  }
+
+  .act1-subtitle {
+    font-family: var(--font-sans);
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: #545049;
+    margin: 0 0 34px;
+  }
+
+  .act1-badges {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .editorial-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(139, 90, 43, 0.18);
+    box-shadow: 0 6px 18px rgba(24, 20, 14, 0.045);
+    font-size: 14.5px;
+    font-weight: 500;
+    color: #3A3834;
+  }
+
+  .pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  /* =========================================================================
+     3D CAMERA STAGE (ACTS 2, 3, 4, 5)
+     ========================================================================= */
+  #stage-3d {
+    position: absolute;
+    inset: 0;
+    perspective: 1750px;
+    perspective-origin: 50% 48%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+
+  #camera-rig {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+  }
+
+  /* =========================================================================
+     HERO MACOS APP WINDOW (1480 x 844 centered at 220, 74)
+     ========================================================================= */
+  #mac-window {
+    position: absolute;
+    left: 220px;
+    top: 74px;
+    width: 1480px;
+    height: 844px;
+    z-index: 15;
+    background: #F6F5F1;
+    border-radius: 14px;
+    border: 1px solid rgba(20, 20, 18, 0.13);
+    box-shadow:
+      0 46px 105px rgba(18, 16, 12, 0.19),
+      0 16px 36px rgba(18, 16, 12, 0.09),
+      0 2px 6px rgba(18, 16, 12, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    will-change: transform, opacity;
+  }
+
+  /* Unified macOS Top Titlebar / Toolbar */
+  .mac-toolbar {
+    height: 48px;
+    background: linear-gradient(180deg, #FBFAF7 0%, #F2EFE9 100%);
+    border-bottom: 1px solid #E2DDD3;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .traffic-lights {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 8px;
+  }
+  .tl { width: 12px; height: 12px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,0.12); }
+  .tl.red { background: #FF5F57; }
+  .tl.yellow { background: #FEBC2E; }
+  .tl.green { background: #28C840; }
+
+  .tb-btn {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #4A4E54;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .tb-btn.active {
+    background: rgba(29, 78, 137, 0.10);
+    border-color: rgba(29, 78, 137, 0.22);
+    color: var(--accent);
+  }
+
+  .tb-title-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+  }
+  .tb-doc-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1E2022;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tb-doc-sub {
+    font-size: 10.5px;
+    color: #7D8288;
+  }
+
+  .tb-seg {
+    display: inline-flex;
+    background: #E6E2D9;
+    padding: 2px;
+    border-radius: 7px;
+    font-size: 11.5px;
+  }
+  .tb-seg span {
+    padding: 3px 10px;
+    border-radius: 5px;
+    color: #55595E;
+    font-weight: 500;
+  }
+  .tb-seg span.on {
+    background: #FFFFFF;
+    color: #181A1C;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+
+  /* 3-Column Body */
+  .mac-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* ---------------- LEFT SIDEBAR (332px) ---------------- */
+  .left-sidebar {
+    width: 336px;
+    flex: 0 0 336px;
+    background: #F6F4EF;
+    border-right: 1px solid #E3DFD6;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .sb-head {
+    padding: 12px 14px 9px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sb-brand-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1A1D20;
+    flex: 1;
+  }
+  .sb-count-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(29, 78, 137, 0.09);
+    border: 1px solid rgba(29, 78, 137, 0.18);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .sb-search-wrap {
+    padding: 0 12px 9px;
+  }
+  .sb-search-box {
+    height: 36px;
+    background: #FFFFFF;
+    border: 1.5px solid #DCD7CC;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 7px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .sb-search-box.focused {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(29, 78, 137, 0.14);
+  }
+  #search-typed {
+    font-size: 13px;
+    font-weight: 500;
+    color: #181A1C;
+    white-space: nowrap;
+  }
+  #search-placeholder {
+    font-size: 12.5px;
+    color: #9A9E9F;
+    white-space: nowrap;
+  }
+  .caret {
+    display: inline-block;
+    width: 1.8px;
+    height: 15px;
+    background: var(--accent);
+    vertical-align: -2px;
+    margin-left: 1px;
+  }
+
+  /* Split FTS token indicator */
+  #fts-token-bar {
+    padding: 0 12px 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: 10.5px;
+  }
+  .fts-chip {
+    padding: 1.5px 7px;
+    border-radius: 4px;
+    background: rgba(29, 78, 137, 0.08);
+    border: 1px solid rgba(29, 78, 137, 0.20);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .cat-bar {
+    padding: 0 12px 9px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    border-bottom: 1px solid #E6E2D9;
+  }
+  .cat-pill {
+    padding: 3px 8.5px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #55595E;
+    background: #ECE9E1;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cat-pill .num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    opacity: 0.78;
+  }
+  .cat-pill.active {
+    background: var(--accent);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .cat-pill.active .num { opacity: 0.92; }
+
+  .sub-filter-bar {
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #E6E2D9;
+    font-size: 11px;
+    color: #696E74;
+    background: #F3F0E9;
+  }
+  .mini-dd {
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: #FFFFFF;
+    border: 1px solid #DCD7CC;
+    color: #3A3E42;
+    font-size: 10.5px;
+    font-weight: 500;
+  }
+
+  .case-list {
+    flex: 1;
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    overflow: hidden;
+  }
+
+  .case-card {
+    background: #FFFFFF;
+    border: 1px solid #E4E0D7;
+    border-radius: 9px;
+    padding: 10px 11px;
+    box-shadow: 0 2px 5px rgba(18, 16, 12, 0.025);
+    will-change: transform, opacity;
+  }
+  .case-card.selected {
+    background: #F4F8FD;
+    border-color: rgba(29, 78, 137, 0.45);
+    box-shadow: 0 4px 12px rgba(29, 78, 137, 0.09);
+  }
+  .cc-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-size: 10.5px;
+  }
+  .badge-cat {
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 10px;
+  }
+  .badge-civil { color: #1D4ED8; background: rgba(29, 78, 216, 0.09); border: 1px solid rgba(29, 78, 216, 0.22); }
+  .badge-crim  { color: #B91C1C; background: rgba(185, 28, 28, 0.09); border: 1px solid rgba(185, 28, 28, 0.22); }
+  .badge-guide { color: #9A6316; background: rgba(204, 138, 34, 0.14); border: 1px solid rgba(204, 138, 34, 0.30); }
+  .cc-ref {
+    font-family: var(--font-mono);
+    color: #7D8288;
+    font-size: 10px;
+  }
+  .cc-card-title {
+    font-family: var(--font-serif);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.42;
+    color: #181A1C;
+    margin-bottom: 5px;
+  }
+  .cc-snippet {
+    font-size: 11px;
+    line-height: 1.52;
+    color: #55595E;
+  }
+  .cc-snippet mark, .cc-card-title mark {
+    background: rgba(255, 212, 82, 0.52);
+    color: #181A1C;
+    border-radius: 2px;
+    padding: 0 2px;
+    font-weight: 600;
+  }
+  .cc-meta-foot {
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #868B90;
+  }
+
+  /* ---------------- CENTER PAPER STAGE (824px) ---------------- */
+  .center-stage {
+    flex: 1;
+    min-width: 0;
+    background: var(--desk);
+    position: relative;
+    overflow: hidden;
+    padding: 18px 16px 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  #paper-scroll-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    max-width: 792px;
+    will-change: transform;
+  }
+
+  .paper-sheet {
+    flex: 1;
+    min-width: 0;
+    background: var(--sheet);
+    border: 1px solid rgba(20, 20, 18, 0.075);
+    border-radius: 7px;
+    box-shadow: 0 10px 30px rgba(18, 16, 12, 0.06), 0 1px 2px rgba(18, 16, 12, 0.04);
+    padding: 36px 36px 80px 50px;
+    font-family: var(--font-serif);
+    color: var(--ink);
+    position: relative;
+  }
+
+  /* Right margin column inside center pane — stays visible WITHOUT hiding sidebars! */
+  .paper-margin-col {
+    width: 182px;
+    flex: 0 0 182px;
+    position: relative;
+    min-height: 760px;
+  }
+
+  .reporter-head {
+    text-align: center;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .rep-eyebrow {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    color: var(--ink-mute);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .rep-banner {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    color: #2A2D30;
+    margin-bottom: 8px;
+  }
+  .rep-tax {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: var(--ink-soft);
+  }
+  .rep-title {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.44;
+    color: #151719;
+    margin: 0 auto 8px;
+    max-width: 24em;
+  }
+  .rep-docket {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+
+  .syllabus-box {
+    margin: 0 0 22px;
+    padding: 14px 18px;
+    background: rgba(139, 90, 43, 0.048);
+    border: 1px solid rgba(139, 90, 43, 0.20);
+    border-left: 3.5px solid var(--syllabus);
+    border-radius: 6px;
+  }
+  .syl-head {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--syllabus);
+    margin-bottom: 7px;
+  }
+  .syl-text {
+    font-size: 14.5px;
+    line-height: 1.82;
+    color: #1E2022;
+    text-align: justify;
+  }
+  .syl-kws {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(139, 90, 43, 0.22);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-sans);
+    font-size: 11px;
+  }
+  .kw-chip {
+    padding: 1.5px 7px;
+    border-radius: 4px;
+    background: #FFFFFF;
+    border: 1px solid var(--rule);
+    color: var(--ink-soft);
+  }
+
+  .sec-h2 {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-align: center;
+    color: #222528;
+    margin: 18px 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .sec-h2::before, .sec-h2::after {
+    content: "";
+    width: 32px;
+    height: 1px;
+    background: var(--rule-strong);
+  }
+
+  .doc-para {
+    position: relative;
+    font-size: 15.2px;
+    line-height: 1.88;
+    text-indent: 2em;
+    text-align: justify;
+    margin: 0 0 12px;
+    color: #1A1C1E;
+    border-radius: 4px;
+  }
+  .doc-para.no-indent { text-indent: 0; }
+  .pnum {
+    position: absolute;
+    left: -38px;
+    top: 4px;
+    width: 30px;
+    text-align: right;
+    text-indent: 0;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: #8E9399;
+  }
+  .doc-para.active-p .pnum {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .cite-link {
+    color: var(--accent);
+    text-decoration: underline dotted rgba(29, 78, 137, 0.55);
+    text-underline-offset: 3px;
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .cite-link.active-cite {
+    background: rgba(29, 78, 137, 0.15);
+    color: #123B6D;
+    font-weight: 600;
+  }
+
+  /* Animated gold highlight span */
+  #hl-target {
+    border-radius: 3px;
+    padding: 1px 0;
+  }
+
+  /* #selbar floating dark toolbar */
+  #selbar-mock {
+    position: absolute;
+    left: 255px;
+    top: 422px;
+    z-index: 65;
+    background: #222428;
+    color: #F5F5F7;
+    border-radius: 9px;
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
+    pointer-events: none;
+  }
+  .sw { width: 13px; height: 13px; border-radius: 50%; display: inline-block; border: 1.5px solid rgba(255,255,255,0.3); }
+
+  /* #citecard statute popover */
+  #citecard-mock {
+    position: absolute;
+    left: 118px;
+    top: 392px;
+    width: 404px;
+    z-index: 75;
+    background: #FFFFFF;
+    border: 1px solid #CFC9BC;
+    border-radius: 12px;
+    box-shadow: 0 20px 48px rgba(15, 18, 24, 0.20), 0 2px 6px rgba(15, 18, 24, 0.08);
+    padding: 14px 16px;
+    font-family: var(--font-sans);
+    transform-origin: 42% 100%;
+    pointer-events: none;
+  }
+  .cc-pop-badges {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+  }
+  .cc-pop-kind {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .cc-pop-pku {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--emerald);
+    background: rgba(21, 128, 61, 0.10);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .cc-pop-title {
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-weight: 700;
+    color: #16181A;
+    margin-bottom: 7px;
+  }
+  .cc-pop-lawbox {
+    background: #F7F5F0;
+    border: 1px solid #E5E1D8;
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-family: var(--font-serif);
+    font-size: 13px;
+    line-height: 1.72;
+    color: #202326;
+    margin-bottom: 10px;
+  }
+  .cc-pop-actions {
+    display: flex;
+    gap: 7px;
+  }
+  .cc-btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #DCD7CC;
+    background: #F6F4F0;
+    color: #33373B;
+  }
+  .cc-btn.pri {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+
+  /* Pixel-aligned Right Margin Note Card */
+  #margin-note-card {
+    position: absolute;
+    top: 462px;
+    left: 0;
+    width: 182px;
+    background: #FFFFFF;
+    border: 1px solid rgba(139, 90, 43, 0.26);
+    border-left: 3.5px solid var(--syllabus);
+    border-radius: 8px;
+    box-shadow: 0 8px 22px rgba(18, 16, 12, 0.08);
+    padding: 10px 11px;
+    font-family: var(--font-sans);
+  }
+  .mn-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--syllabus);
+    margin-bottom: 4px;
+  }
+  .mn-quote {
+    font-size: 10.5px;
+    color: #82868C;
+    line-height: 1.45;
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+    border-bottom: 1px dashed #E6E2D9;
+  }
+  .mn-body {
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #1E2022;
+    font-weight: 500;
+  }
+  .mn-foot {
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ---------------- RIGHT INSPECTOR (320px) ---------------- */
+  .right-inspector {
+    width: 324px;
+    flex: 0 0 324px;
+    background: #F7F5F0;
+    border-left: 1px solid #E3DFD6;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .insp-tabs {
+    padding: 9px 12px;
+    border-bottom: 1px solid #E4E0D7;
+    display: flex;
+    justify-content: center;
+  }
+  .insp-seg {
+    display: flex;
+    width: 100%;
+    background: #E7E3DA;
+    padding: 2.5px;
+    border-radius: 8px;
+    font-size: 11.5px;
+  }
+  .insp-seg span {
+    flex: 1;
+    text-align: center;
+    padding: 4px 0;
+    border-radius: 6px;
+    font-weight: 600;
+    color: #5C6066;
+  }
+  .insp-seg span.on {
+    background: #FFFFFF;
+    color: #181A1C;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .insp-pane {
+    flex: 1;
+    padding: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .info-card {
+    background: #FFFFFF;
+    border: 1px solid #E4E0D7;
+    border-radius: 9px;
+    padding: 11px 12px;
+  }
+  .ic-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6E7379;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toc-item {
+    padding: 5px 7px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: #2C3034;
+    display: flex;
+    justify-content: space-between;
+  }
+  .toc-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* AI Research Panel */
+  .provider-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4.5px;
+  }
+  .prov-pill {
+    padding: 2.5px 7px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: #F3F1EC;
+    border: 1px solid #DFDBD0;
+    color: #4D5156;
+  }
+  .prov-pill.active {
+    background: #162A4C;
+    border-color: #162A4C;
+    color: #FFFFFF;
+  }
+  .mcp-status-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: rgba(21, 128, 61, 0.08);
+    border: 1px solid rgba(21, 128, 61, 0.22);
+    color: #146C34;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .ai-q-bubble {
+    align-self: flex-end;
+    background: var(--accent);
+    color: #FFFFFF;
+    padding: 8px 11px;
+    border-radius: 10px 10px 2px 10px;
+    font-size: 11.5px;
+    line-height: 1.48;
+    max-width: 92%;
+  }
+  .ai-a-card {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD2;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 11.8px;
+    line-height: 1.65;
+    color: #1E2023;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+  }
+  .ai-cot {
+    font-size: 10.5px;
+    color: #7A7F85;
+    background: #F6F4EF;
+    padding: 4px 8px;
+    border-radius: 5px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .para-cite-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    margin: 0 2px;
+    border-radius: 999px;
+    background: rgba(29, 78, 137, 0.12);
+    border: 1px solid rgba(29, 78, 137, 0.30);
+    color: var(--accent);
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .para-cite-pill.glow {
+    background: var(--accent);
+    color: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(29, 78, 137, 0.24);
+  }
+
+  /* =========================================================================
+     ACT 4A: GLOBAL QUICK SEARCH OVERLAY (⌥⌘K)
+     ========================================================================= */
+  #quick-search-overlay {
+    position: absolute;
+    left: 380px;
+    top: 190px;
+    width: 720px;
+    background: rgba(252, 250, 246, 0.95);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(29, 78, 137, 0.25);
+    border-radius: 14px;
+    box-shadow:
+      0 34px 80px rgba(15, 18, 26, 0.28),
+      0 6px 18px rgba(15, 18, 26, 0.10);
+    z-index: 82;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .qs-head {
+    padding: 13px 16px;
+    border-bottom: 1px solid #E4E0D6;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .qs-query {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    color: #181A1C;
+  }
+  .qs-kbd-group {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .kbd-cap {
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: #ECE8DF;
+    border: 1px solid #CFC9BC;
+    box-shadow: 0 1px 0 #BDB6A7;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #3A3D42;
+  }
+  .qs-split {
+    display: flex;
+    height: 292px;
+  }
+  .qs-left {
+    width: 270px;
+    border-right: 1px solid #E4E0D6;
+    padding: 8px;
+    background: rgba(243, 240, 233, 0.7);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .qs-item {
+    padding: 8px 9px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: #34383C;
+  }
+  .qs-item.sel {
+    background: #FFFFFF;
+    border: 1px solid rgba(29, 78, 137, 0.35);
+    box-shadow: 0 2px 6px rgba(29, 78, 137, 0.08);
+    font-weight: 600;
+  }
+  .qs-right {
+    flex: 1;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #FFFFFF;
+  }
+  .qs-hold {
+    padding: 10px 12px;
+    background: #FAF8F3;
+    border-left: 3px solid var(--syllabus);
+    border-radius: 6px;
+    font-family: var(--font-serif);
+    font-size: 12.8px;
+    line-height: 1.72;
+    color: #1F2225;
+  }
+  .qs-foot-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid #ECE8DF;
+  }
+  .copy-gist-btn {
+    padding: 6px 12px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  #copy-toast {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(21, 128, 61, 0.12);
+    border: 1px solid rgba(21, 128, 61, 0.30);
+    color: #146C34;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Keycap HUD badge when summoning ⌥⌘K */
+  #hotkey-hud {
+    position: absolute;
+    left: 615px;
+    top: 116px;
+    z-index: 86;
+    background: rgba(24, 26, 30, 0.88);
+    color: #FFFFFF;
+    padding: 8px 18px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 14px 30px rgba(0,0,0,0.22);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .hud-key {
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.25);
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
+
+  /* =========================================================================
+     ACT 5: SECONDARY FAMILY DEVICES (Windows 11, iPad Pro, iPhone 16 Pro)
+     ========================================================================= */
+  #win-device {
+    position: absolute;
+    left: 1095px;
+    top: 262px;
+    width: 760px;
+    height: 468px;
+    z-index: 24;
+    background: #F4F5F7;
+    border-radius: 10px;
+    border: 1px solid rgba(20, 24, 30, 0.18);
+    box-shadow: 0 34px 78px rgba(16, 18, 24, 0.24), 0 8px 20px rgba(16, 18, 24, 0.10);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    will-change: transform, opacity;
+  }
+  .win-titlebar {
+    height: 34px;
+    background: #E9ECF1;
+    border-bottom: 1px solid #D6DBE3;
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 12px;
+    font-size: 11px;
+    color: #2B2F36;
+  }
+  .win-ctrls {
+    margin-left: auto;
+    display: flex;
+    height: 100%;
+  }
+  .win-ctrls span {
+    width: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #454A52;
+  }
+
+  #ipad-device {
+    position: absolute;
+    left: 58px;
+    top: 292px;
+    width: 636px;
+    height: 446px;
+    z-index: 22;
+    background: #1B1D21;
+    border-radius: 26px;
+    padding: 14px;
+    box-shadow:
+      0 36px 80px rgba(16, 18, 24, 0.26),
+      0 8px 22px rgba(16, 18, 24, 0.12),
+      inset 0 0 0 1.5px rgba(255,255,255,0.16);
+    will-change: transform, opacity;
+  }
+  .ipad-screen {
+    width: 100%;
+    height: 100%;
+    background: #F6F4EF;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #iphone-device {
+    position: absolute;
+    left: 912px;
+    top: 432px;
+    width: 236px;
+    height: 476px;
+    z-index: 32;
+    background: #1B1C20;
+    border-radius: 36px;
+    padding: 10px;
+    box-shadow:
+      0 36px 76px rgba(14, 16, 22, 0.30),
+      0 10px 24px rgba(14, 16, 22, 0.14),
+      inset 0 0 0 1.5px rgba(255,255,255,0.20);
+    will-change: transform, opacity;
+  }
+  .iphone-screen {
+    width: 100%;
+    height: 100%;
+    background: var(--sepia-sheet);
+    border-radius: 28px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .dynamic-island {
+    width: 72px;
+    height: 19px;
+    background: #0E0F12;
+    border-radius: 999px;
+    margin: 7px auto 4px;
+  }
+
+  /* Device platform tags in Act 5 */
+  #family-badges {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 56px;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    z-index: 45;
+    pointer-events: none;
+  }
+  .plat-tag {
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(22, 42, 76, 0.14);
+    box-shadow: 0 6px 18px rgba(18, 16, 12, 0.06);
+    font-size: 13px;
+    font-weight: 600;
+    color: #1F242B;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  /* =========================================================================
+     CURSOR & CLICK RIPPLE (Inside mac-window coordinate space so 3D transforms match!)
+     ========================================================================= */
+  #cursor-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 95;
+  }
+  #mac-cursor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 26px;
+    height: 26px;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.28));
+  }
+  #click-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 38px;
+    height: 38px;
+    margin-left: -19px;
+    margin-top: -19px;
+    border-radius: 50%;
+    border: 2.5px solid var(--accent);
+    background: rgba(29, 78, 137, 0.14);
+    pointer-events: none;
+  }
+
+  /* =========================================================================
+     FLOATING EDITORIAL CAPTION BAR (Bottom Safe Margin)
+     ========================================================================= */
+  #caption-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 24px;
+    display: flex;
+    justify-content: center;
+    z-index: 80;
+    pointer-events: none;
+  }
+  #caption-pill {
+    padding: 11px 28px;
+    border-radius: 999px;
+    background: rgba(25, 27, 31, 0.86);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 16px 38px rgba(12, 14, 18, 0.22);
+    color: #FAF8F3;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cap-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #E8B968;
+  }
+
+  /* =========================================================================
+     ACT 6: CLOSING CARD
+     ========================================================================= */
+  #act6-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 85;
+    pointer-events: none;
+  }
+  .close-title-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .close-title {
+    font-family: var(--font-serif);
+    font-size: 52px;
+    font-weight: 700;
+    color: #16181B;
+    letter-spacing: 0.06em;
+  }
+  .ver-badge {
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: #162A4C;
+    color: #FAF8F3;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .repo-box {
+    padding: 11px 26px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    border: 1px solid rgba(22, 42, 76, 0.16);
+    box-shadow: 0 10px 28px rgba(18, 16, 12, 0.06);
+    font-family: var(--font-mono);
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .close-meta {
+    font-size: 18px;
+    font-weight: 500;
+    color: #4C4942;
+    letter-spacing: 0.05em;
+    margin-bottom: 12px;
+  }
+  .close-sub {
+    font-size: 14px;
+    color: #827D73;
+    letter-spacing: 0.04em;
+  }
+
+  /* Final gentle ivory veil */
+  #ivory-fade {
+    position: absolute;
+    inset: 0;
+    background: #F7F5F0;
+    z-index: 98;
+    pointer-events: none;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="morning-light"></div>
+  <div id="studio-horizon"></div>
+
+  <!-- Reusable Official Courthouse Emblem SVG Template -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <g id="app-emblem-svg">
+        <rect width="108" height="108" rx="24" fill="#162A4C"/>
+        <rect x="8" y="8" width="92" height="92" rx="18" fill="none" stroke="#D8A657" stroke-opacity="0.42" stroke-width="1.4"/>
+        <!-- Pediment -->
+        <polygon points="54,20 20,38 88,38" fill="#FAF7F0"/>
+        <polygon points="54,24.5 29,36.5 79,36.5" fill="#A83431"/>
+        <circle cx="54" cy="32.2" r="3.2" fill="#D8A657"/>
+        <!-- Gold Entablature -->
+        <rect x="23" y="39.5" width="62" height="5" rx="1.6" fill="#D8A657"/>
+        <!-- 4 Fluted Columns -->
+        <g fill="#FAF7F0">
+          <rect x="28" y="46.5" width="8.5" height="31" rx="1.5"/>
+          <rect x="42.5" y="46.5" width="8.5" height="31" rx="1.5"/>
+          <rect x="57" y="46.5" width="8.5" height="31" rx="1.5"/>
+          <rect x="71.5" y="46.5" width="8.5" height="31" rx="1.5"/>
+        </g>
+        <!-- Stylobate Steps -->
+        <rect x="23" y="79.5" width="62" height="4.5" rx="1.5" fill="#FAF7F0"/>
+        <rect x="19" y="85.5" width="70" height="5.2" rx="1.8" fill="#D8A657"/>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- ================= ACT 1: POETIC OPENING ================= -->
+  <div id="act1-layer">
+    <div class="emblem-wrap" id="a1-emblem">
+      <svg viewBox="0 0 108 108" width="108" height="108"><use href="#app-emblem-svg"/></svg>
+    </div>
+    <div class="act1-eyebrow" id="a1-eyebrow">RMFY CASE READER · EDITORIAL EDITION</div>
+    <h1 class="act1-title" id="a1-title">人民法院案例库阅读器</h1>
+    <p class="act1-subtitle" id="a1-sub">让每一份入库案例，回归纸面精读的秩序</p>
+    <div class="act1-badges" id="a1-badges">
+      <div class="editorial-pill"><span class="pill-dot" style="background:#1D4ED8"></span>内置 5,652 篇入库案例</div>
+      <div class="editorial-pill"><span class="pill-dot" style="background:#9A6316"></span>90,958 结构化段落 · 开箱即用</div>
+      <div class="editorial-pill"><span class="pill-dot" style="background:#15803D"></span>MIT 开源 · 本地隐私优先</div>
+    </div>
+  </div>
+
+  <!-- ================= ACT 5 TOP PLATFORM PILLS ================= -->
+  <div id="family-badges">
+    <div class="plat-tag"><span class="pill-dot" style="background:#162A4C"></span>macOS 14+ 原生 SwiftUI</div>
+    <div class="plat-tag"><span class="pill-dot" style="background:#1D4ED8"></span>Windows 10/11 桌面端</div>
+    <div class="plat-tag"><span class="pill-dot" style="background:#9A6316"></span>iPadOS 三栏分屏工作台</div>
+    <div class="plat-tag"><span class="pill-dot" style="background:#15803D"></span>iOS 纸面精读与底部抽屉</div>
+  </div>
+
+  <!-- ================= 3D STAGE ================= -->
+  <div id="stage-3d">
+    <div id="camera-rig">
+
+      <!-- 1. iPadOS 17+ Split View (Act 5 Left) -->
+      <div id="ipad-device">
+        <div class="ipad-screen">
+          <div style="height:26px;background:#EFECE4;border-bottom:1px solid #DFDBD0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:10px;color:#555;">
+            <span>9:41  ·  iPad Pro</span>
+            <span style="font-weight:600;color:#162A4C;">人民法院案例库 · 5,652 篇</span>
+            <span>100% 🔋</span>
+          </div>
+          <div style="flex:1;display:flex;min-height:0;">
+            <!-- iPad sidebar -->
+            <div style="width:176px;background:#F4F1EA;border-right:1px solid #E2DED4;padding:8px;display:flex;flex-direction:column;gap:5px;">
+              <div style="background:#FFF;border:1px solid #D8D3C8;border-radius:6px;padding:4px 7px;font-size:9.5px;color:#1D4E89;font-weight:600;">🔍 民法典 第465条</div>
+              <div style="display:flex;gap:4px;font-size:8.5px;">
+                <span style="background:#1D4E89;color:#FFF;padding:2px 6px;border-radius:4px;">民事 2,377</span>
+                <span style="background:#E6E2D8;color:#555;padding:2px 6px;border-radius:4px;">指导性 279</span>
+              </div>
+              <div style="background:#EEF4FC;border:1px solid rgba(29,78,137,0.35);border-radius:6px;padding:6px;font-size:9px;line-height:1.4;">
+                <div style="color:#1D4ED8;font-weight:700;margin-bottom:2px;">2024-11-2-135-004</div>
+                <div style="font-family:var(--font-serif);font-weight:700;">郯城县后某村诉宋某财等土地承包合同纠纷案</div>
+              </div>
+              <div style="background:#FFF;border:1px solid #E4E0D7;border-radius:6px;padding:6px;font-size:9px;line-height:1.4;">
+                <div style="color:#1D4ED8;font-weight:700;margin-bottom:2px;">2024-01-2-111-001</div>
+                <div style="font-family:var(--font-serif);font-weight:700;">袁某洁诉张某龙房屋租赁合同纠纷案</div>
+              </div>
+              <div style="background:#FFF;border:1px solid #E4E0D7;border-radius:6px;padding:6px;font-size:9px;line-height:1.4;">
+                <div style="color:#9A6316;font-weight:700;margin-bottom:2px;">最高人民法院二审</div>
+                <div style="font-family:var(--font-serif);font-weight:700;">上海某科技公司票据付款请求权案</div>
+              </div>
+            </div>
+            <!-- iPad center paper -->
+            <div style="flex:1;background:#F1EFEB;padding:10px;display:flex;">
+              <div style="flex:1;background:#FFF;border-radius:6px;padding:14px 16px;box-shadow:0 4px 14px rgba(0,0,0,0.05);font-family:var(--font-serif);">
+                <div style="text-align:center;font-family:var(--font-sans);font-size:8.5px;color:#888;margin-bottom:4px;">人民法院案例库 · 入库编号 2024-11-2-135-004</div>
+                <div style="text-align:center;font-size:12.5px;font-weight:700;margin-bottom:8px;line-height:1.35;">郯城县泉源镇后某村诉宋某财、王某明土地承包经营权合同纠纷案</div>
+                <div style="background:rgba(139,90,43,0.05);border-left:2.5px solid #8B5A2B;padding:7px 9px;border-radius:4px;font-size:9.5px;line-height:1.65;margin-bottom:9px;">
+                  <strong style="color:#8B5A2B;font-family:var(--font-sans);">【裁判要旨】</strong>应当根据鼓励交易、维护交易安全及诚实信用原则，认定系土地经营权流转而非承包经营权转让。
+                </div>
+                <div style="font-size:10px;line-height:1.72;color:#222;text-indent:2em;">依法成立的合同受法律保护。本案承包合同系双方真实意思表示，不违反强制性规定，为合法有效合同。</div>
+                <div style="font-size:10px;line-height:1.72;color:#222;text-indent:2em;margin-top:5px;">关联法条：<span style="color:#1D4E89;text-decoration:underline dotted;">《中华人民共和国民法典》第7条、第465条</span></div>
+              </div>
+            </div>
+            <!-- iPad right guide -->
+            <div style="width:132px;background:#F7F5F0;border-left:1px solid #E2DED4;padding:8px;font-size:9px;">
+              <div style="font-weight:700;color:#1D4E89;margin-bottom:6px;">导读 · 关联法条</div>
+              <div style="background:#FFF;border:1px solid #E4E0D7;border-radius:5px;padding:6px;margin-bottom:5px;">《民法典》第7条<br/><span style="color:#888;">诚实信用原则</span></div>
+              <div style="background:#FFF;border:1px solid #E4E0D7;border-radius:5px;padding:6px;">《民法典》第465条<br/><span style="color:#888;">合同相对性原则</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Windows 11 Desktop Client (Act 5 Right) -->
+      <div id="win-device">
+        <div class="win-titlebar">
+          <span style="font-weight:700;color:#162A4C;margin-right:8px;">🏛 人民法院案例库阅读器</span>
+          <span style="color:#7A8089;font-size:10px;">Windows 11  ·  WASM SQLite FTS5  ·  Alt+Ctrl+K 速查</span>
+          <div class="win-ctrls"><span>—</span><span>□</span><span>×</span></div>
+        </div>
+        <div style="flex:1;display:flex;min-height:0;">
+          <div style="width:195px;background:#F5F4F0;border-right:1px solid #E1DDD4;padding:9px;display:flex;flex-direction:column;gap:6px;">
+            <div style="background:#FFF;border:1px solid #D5D0C5;border-radius:6px;padding:5px 8px;font-size:10px;color:#1D4E89;font-weight:600;">🔍 民法典 第465条 合同相对性</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;font-size:9px;">
+              <span style="background:#1D4E89;color:#FFF;padding:2px 6px;border-radius:4px;">全部 5,652</span>
+              <span style="background:#E7E3DA;color:#444;padding:2px 6px;border-radius:4px;">民事 2,377</span>
+              <span style="background:#E7E3DA;color:#444;padding:2px 6px;border-radius:4px;">刑事 2,161</span>
+            </div>
+            <div style="background:#F2F7FD;border:1px solid rgba(29,78,137,0.38);border-radius:6px;padding:7px;font-size:9.5px;line-height:1.45;">
+              <div style="color:#1D4ED8;font-weight:700;">[民事] 2024-11-2-135-004</div>
+              <div style="font-family:var(--font-serif);font-weight:700;margin-top:2px;">郯城县泉源镇后某村诉宋某财等合同纠纷案</div>
+            </div>
+            <div style="background:#FFF;border:1px solid #E3DFD6;border-radius:6px;padding:7px;font-size:9.5px;line-height:1.45;">
+              <div style="color:#1D4ED8;font-weight:700;">[民事] 2023-16-2-084-002</div>
+              <div style="font-family:var(--font-serif);font-weight:700;margin-top:2px;">莎车县某建材店诉某交通集团买卖合同案</div>
+            </div>
+          </div>
+          <div style="flex:1;background:#EFECE6;padding:12px;display:flex;">
+            <div style="flex:1;background:#FFFFFF;border-radius:6px;padding:16px 20px;box-shadow:0 4px 16px rgba(0,0,0,0.05);font-family:var(--font-serif);">
+              <div style="text-align:center;font-family:var(--font-sans);font-size:9.5px;color:#888;margin-bottom:5px;">入库编号 2024-11-2-135-004 · （2022）鲁13民终10314号</div>
+              <div style="text-align:center;font-size:14px;font-weight:700;margin-bottom:10px;">郯城县泉源镇后某村诉宋某财、王某明土地承包经营权合同纠纷案</div>
+              <div style="background:rgba(139,90,43,0.05);border-left:3px solid #8B5A2B;padding:8px 10px;border-radius:4px;font-size:10.5px;line-height:1.68;margin-bottom:10px;">
+                <strong style="color:#8B5A2B;font-family:var(--font-sans);">【裁判要旨】</strong>在当事人对转让协议内容理解有分歧时，应当根据鼓励交易、维护交易安全及诚实信用原则认定为土地经营权流转。
+              </div>
+              <div style="font-size:11px;line-height:1.78;color:#1F2225;text-indent:2em;">我国民法典合同编的基本原则是鼓励交易、维护交易安全。案涉《转让协议》已履行近14年之久，符合合同相对性与诚实信用原则。</div>
+            </div>
+          </div>
+          <div style="width:168px;background:#F7F5F0;border-left:1px solid #E1DDD4;padding:9px;font-size:9.5px;">
+            <div style="font-weight:700;color:#162A4C;margin-bottom:6px;">AI 研读 · 本地 Ollama</div>
+            <div style="background:#FFF;border:1px solid #E2DDD2;border-radius:6px;padding:7px;line-height:1.55;">
+              依据诚实信用与合同相对性原则，维持长期履行协议效力 <span style="background:rgba(29,78,137,0.12);color:#1D4E89;padding:1px 5px;border-radius:9px;font-weight:700;">第 12 段</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. HERO macOS 14+ Window (Center Stage in Acts 2, 3, 4 & Center-Back in Act 5) -->
+      <div id="mac-window">
+        <!-- Toolbar -->
+        <div class="mac-toolbar">
+          <div class="traffic-lights">
+            <span class="tl red"></span><span class="tl yellow"></span><span class="tl green"></span>
+          </div>
+          <div class="tb-btn active">☰ 案例库</div>
+          <div class="tb-btn">⌘O 导入</div>
+          <div class="tb-title-group">
+            <div class="tb-doc-title">郯城县泉源镇后某村诉宋某财、王某明土地承包经营权合同纠纷案</div>
+            <div class="tb-doc-sub">入库编号 2024-11-2-135-004  ·  山东省临沂市中级人民法院  ·  （2022）鲁13民终10314号</div>
+          </div>
+          <div class="tb-seg"><span class="on">精排纸面</span><span>样张 PDF</span></div>
+          <div class="tb-btn">Aa 宋体</div>
+          <div class="tb-btn">双栏对照</div>
+          <div class="tb-btn active">导读栏 ◫</div>
+        </div>
+
+        <!-- 3-Column Content -->
+        <div class="mac-body">
+          <!-- Left Sidebar -->
+          <aside class="left-sidebar">
+            <div class="sb-head">
+              <svg width="18" height="18" viewBox="0 0 108 108"><use href="#app-emblem-svg"/></svg>
+              <span class="sb-brand-title">人民法院案例库</span>
+              <span class="sb-count-pill" id="sb-hit-pill">5,652 篇</span>
+            </div>
+
+            <div class="sb-search-wrap">
+              <div class="sb-search-box" id="sb-search-box">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D4E89" stroke-width="2.2">
+                  <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+                </svg>
+                <span id="search-typed"></span><span class="caret" id="search-caret"></span><span id="search-placeholder">搜案例：要旨 / 案由 / 法条…</span>
+              </div>
+            </div>
+
+            <div id="fts-token-bar">
+              <span style="color:#7A7F85;">FTS5 拆解:</span>
+              <span class="fts-chip" id="tok-1">民法典</span>
+              <span class="fts-chip" id="tok-2">第465条</span>
+              <span class="fts-chip" id="tok-3">合同相对性</span>
+            </div>
+
+            <div class="cat-bar">
+              <span class="cat-pill" id="cp-all">全部 <span class="num">5,652</span></span>
+              <span class="cat-pill" id="cp-civil">民事 <span class="num">2,377</span></span>
+              <span class="cat-pill" id="cp-crim">刑事 <span class="num">2,161</span></span>
+              <span class="cat-pill" id="cp-admin">行政 <span class="num">628</span></span>
+              <span class="cat-pill" id="cp-guide">指导性 <span class="num">279</span></span>
+            </div>
+
+            <div class="sub-filter-bar">
+              <span class="mini-dd">全部字段 ▾</span>
+              <span class="mini-dd">合同纠纷 ▾</span>
+              <span id="bm25-label" style="font-weight:600;color:#1D4E89;">BM25 相关度 ▾</span>
+            </div>
+
+            <div class="case-list" id="case-list">
+              <!-- Card 1 -->
+              <div class="case-card selected" id="ccard-0">
+                <div class="cc-top">
+                  <span class="badge-cat badge-civil">民事</span>
+                  <span class="cc-ref">2024-11-2-135-004</span>
+                  <span style="margin-left:auto;color:#1D4E89;font-weight:700;">★ 精准命中</span>
+                </div>
+                <div class="cc-card-title">郯城县泉源镇后某村诉宋某财、王某明土地承包经营权合同纠纷案</div>
+                <div class="cc-snippet">【裁判要旨】依鼓励交易及诚实信用原则认定流转效力 · 关联法条：<mark>《民法典》第7条、第465条</mark></div>
+                <div class="cc-meta-foot"><span>山东省临沂市中级人民法院</span><span>（2022）鲁13民终10314号</span></div>
+              </div>
+              <!-- Card 2 -->
+              <div class="case-card" id="ccard-1">
+                <div class="cc-top">
+                  <span class="badge-cat badge-civil">民事</span>
+                  <span class="cc-ref">2023-16-2-084-002</span>
+                </div>
+                <div class="cc-card-title">莎车县某五金机电建材店诉新疆兵团某交通集团等买卖合同纠纷案</div>
+                <div class="cc-snippet">【裁判要旨】依照<mark>合同相对性</mark>原则认定买卖合同相对方 · 命中 <mark>【第465条】</mark>、第509条</div>
+                <div class="cc-meta-foot"><span>兵团第三师中级人民法院</span><span>（2022）兵03民终107号</span></div>
+              </div>
+              <!-- Card 3 -->
+              <div class="case-card" id="ccard-2">
+                <div class="cc-top">
+                  <span class="badge-cat badge-civil">民事</span>
+                  <span class="cc-ref">2024-01-2-111-001</span>
+                </div>
+                <div class="cc-card-title">袁某洁诉张某龙房屋租赁合同纠纷案</div>
+                <div class="cc-snippet">【裁判要旨】基于<mark>合同相对性</mark>，依法成立的合同通常仅对签署合同的当事人具有法律约束力…</div>
+                <div class="cc-meta-foot"><span>广东省汕尾市中级人民法院</span><span>（2022）粤15民终1402号</span></div>
+              </div>
+              <!-- Card 4 -->
+              <div class="case-card" id="ccard-3">
+                <div class="cc-top">
+                  <span class="badge-cat badge-guide">最高法二审</span>
+                  <span class="cc-ref">2023-08-2-340-001</span>
+                </div>
+                <div class="cc-card-title">上海某科技有限公司诉甘肃某网络股份有限公司票据付款请求权纠纷案</div>
+                <div class="cc-snippet">【裁判要旨】返还票据请求权限定于直接债权债务当事人，体现<mark>合同相对性</mark>与票据无因性</div>
+                <div class="cc-meta-foot"><span>最高人民法院</span><span>（2021）最高法民终1055号</span></div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Center Warm-Paper Stage + Right Margin Column -->
+          <main class="center-stage">
+            <div id="paper-scroll-wrap">
+              <article class="paper-sheet">
+                <header class="reporter-head">
+                  <div class="rep-eyebrow">
+                    <span class="badge-cat badge-guide">参考案例</span>
+                    <span>人民法院案例库</span>
+                    <span>·</span>
+                    <span style="font-family:var(--font-mono);">2024-11-2-135-004</span>
+                  </div>
+                  <div class="rep-banner">人民法院入库参考案例</div>
+                  <div class="rep-tax">
+                    <span class="badge-cat badge-civil">民事</span>
+                    <strong style="color:#181A1C;">土地承包经营权合同纠纷</strong>
+                    <span>·</span>
+                    <span>二审</span>
+                    <span>·</span>
+                    <span>2024-02 入库</span>
+                  </div>
+                  <h1 class="rep-title">郯城县泉源镇后某村诉宋某财、王某明土地承包经营权合同纠纷案</h1>
+                  <div class="rep-docket">山东省临沂市中级人民法院  ·  （2022）鲁13民终10314号  ·  2022年11月29日裁判</div>
+                </header>
+
+                <section class="syllabus-box">
+                  <div class="syl-head">▎【裁判要旨】</div>
+                  <div class="syl-text">
+                    在涉土地承包经营权纠纷中，承包方将土地流转他人时，如协议中未明确约定转让的是土地承包经营权还是土地经营权，在当事人对转让协议内容理解有分歧的情况下，应当根据鼓励交易、维护交易安全及诚实信用原则，认定土地转让行为系土地经营权的流转而非土地承包经营权的转让。
+                  </div>
+                  <div class="syl-kws">
+                    <span style="color:#8A8F94;font-weight:600;">关键词：</span>
+                    <span class="kw-chip">民事</span>
+                    <span class="kw-chip">合同相对性</span>
+                    <span class="kw-chip">鼓励交易</span>
+                    <span class="kw-chip">土地经营权流转</span>
+                    <span class="kw-chip">诚实信用</span>
+                  </div>
+                </section>
+
+                <div class="sec-h2">裁判理由</div>
+
+                <p class="doc-para" id="para-11">
+                  <span class="pnum">¶ 11</span>
+                  法院生效裁判认为，依法成立的合同受法律保护。本案城某村村委与被告宋某财签订的《承包合同》系双方真实意思表示，不违反法律法规的强制性规定，为合法有效合同，双方已按合同约定履行权利义务。
+                </p>
+
+                <p class="doc-para" id="para-12">
+                  <span class="pnum">¶ 12</span>
+                  原告主张未经发包人同意转让应属无效；但<span id="hl-target">依法成立的合同仅对当事人具有约束力，我国民法典合同编的基本原则是鼓励交易、维护交易安全。</span>本案《转让协议》迄今已履行近14年之久，期间当事人未提出异议，依诚实信用原则应认定为土地经营权流转而非承包经营权转让。
+                </p>
+
+                <div class="sec-h2">关联索引</div>
+
+                <p class="doc-para no-indent" id="para-15">
+                  <span class="pnum">¶ 15</span>
+                  <strong>关联法条：</strong><span class="cite-link">《中华人民共和国民法典》第7条</span>、<span class="cite-link" id="cite-465">第465条</span>；<span class="cite-link">《中华人民共和国农村土地承包法》第36条</span>。
+                </p>
+
+                <p class="doc-para no-indent" style="font-size:13.5px;color:#55595E;">
+                  <span class="pnum">¶ 16</span>
+                  <strong>历审程序：</strong>一审 山东省郯城县人民法院（2022）鲁1322民初3719号  ·  二审 山东省临沂市中级人民法院（2022）鲁13民终10314号。
+                </p>
+
+                <!-- Floating Selection Bar (#selbar) -->
+                <div id="selbar-mock">
+                  <span class="sw" style="background:#FFD666"></span>
+                  <span class="sw" style="background:#7ED9A0"></span>
+                  <span class="sw" style="background:#78BAF0"></span>
+                  <span class="sw" style="background:#F69AB8"></span>
+                  <span style="opacity:0.3">|</span>
+                  <span style="font-weight:700;color:#FFD666;">✎ 添加边注</span>
+                  <span style="opacity:0.3">|</span>
+                  <span>复制带引注</span>
+                </div>
+
+                <!-- Chained Statute Popover (#citecard) -->
+                <div id="citecard-mock">
+                  <div class="cc-pop-badges">
+                    <span class="cc-pop-kind">法条引注 · 并列多条文独立继承</span>
+                    <span class="cc-pop-pku">● 现行有效 · 北大法宝 MCP</span>
+                  </div>
+                  <div class="cc-pop-title">《中华人民共和国民法典》第四百六十五条</div>
+                  <div class="cc-pop-lawbox">
+                    第一款　依法成立的合同，受法律保护。<br/>
+                    第二款　依法成立的合同，<strong>仅对当事人具有法律约束力</strong>，但是法律另有规定的除外。
+                  </div>
+                  <div class="cc-pop-actions">
+                    <span class="cc-btn pri">搜本库相关案例 (86 篇)</span>
+                    <span class="cc-btn">复制标准条文引注</span>
+                    <span class="cc-btn">法宝原文</span>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Right Margin Note Column (Visible simultaneously with Left & Right Sidebars!) -->
+              <div class="paper-margin-col">
+                <div id="margin-note-card">
+                  <div class="mn-tag">● 研读边注 · 像素级对齐 ¶ 12</div>
+                  <div class="mn-quote">“依法成立的合同仅对当事人具有约束力，基本原则是鼓励交易…”</div>
+                  <div class="mn-body">区分承包权转让与经营权流转：严守合同相对性与长期履行信赖保护。</div>
+                  <div class="mn-foot"><span>¶ 12 · 已同步本地库</span><span>导出 MD ↗</span></div>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          <!-- Right Inspector (Guide / Notes / AI Research) -->
+          <aside class="right-inspector">
+            <div class="insp-tabs">
+              <div class="insp-seg">
+                <span id="itab-guide" class="on">导读</span>
+                <span id="itab-notes">批注 (1)</span>
+                <span id="itab-ai">AI 研读</span>
+              </div>
+            </div>
+
+            <!-- Guide Pane (Acts 2 & 3) -->
+            <div class="insp-pane" id="pane-guide">
+              <div class="info-card">
+                <div class="ic-title"><span>案例档案卡</span><span style="color:#15803D;">法宝查原文 ↗</span></div>
+                <div style="font-size:11.5px;line-height:1.7;color:#34383C;">
+                  <div><strong>入库编号：</strong><span style="font-family:var(--font-mono);">2024-11-2-135-004</span></div>
+                  <div><strong>审理法院：</strong>临沂市中级人民法院</div>
+                  <div><strong>案件性质：</strong>民事 · 合同纠纷</div>
+                </div>
+              </div>
+              <div class="info-card">
+                <div class="ic-title"><span>篇章目录直达</span><span>16 段</span></div>
+                <div class="toc-item"><span>【裁判要旨】</span><span>¶ 1</span></div>
+                <div class="toc-item"><span>基本案情</span><span>¶ 3–9</span></div>
+                <div class="toc-item active"><span>裁判理由</span><span>¶ 11–12</span></div>
+                <div class="toc-item"><span>关联索引（并列法条）</span><span>¶ 15</span></div>
+              </div>
+              <div class="info-card">
+                <div class="ic-title"><span>识别关联法条 (3)</span><span style="color:var(--accent);">点击反查</span></div>
+                <div style="font-size:11.5px;line-height:1.8;color:var(--accent);font-weight:500;">
+                  <div>• 《民法典》第7条（诚实信用）</div>
+                  <div style="background:var(--accent-soft);padding:2px 6px;border-radius:4px;font-weight:700;">• 《民法典》第465条（合同相对性）</div>
+                  <div>• 《农村土地承包法》第36条</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Research Pane (Act 4B) -->
+            <div class="insp-pane" id="pane-ai" style="display:none;">
+              <div class="info-card" style="padding:9px 10px;">
+                <div class="ic-title" style="margin-bottom:6px;"><span>多服务商通用接口</span><span style="color:#15803D;">● 流式就绪</span></div>
+                <div class="provider-grid">
+                  <span class="prov-pill active">Claude</span>
+                  <span class="prov-pill">Gemini</span>
+                  <span class="prov-pill">OpenAI</span>
+                  <span class="prov-pill">Kimi</span>
+                  <span class="prov-pill">千问</span>
+                  <span class="prov-pill">DeepSeek</span>
+                  <span class="prov-pill">本地 Ollama</span>
+                </div>
+              </div>
+
+              <div class="mcp-status-pill">
+                <span>⚡ 北大法宝 MCP 全文精读</span>
+                <span>三级联查已启用</span>
+              </div>
+
+              <div class="ai-q-bubble">提炼本案合同相对性与效力认定的裁判逻辑，并标注原文段落依据</div>
+
+              <div class="ai-a-card">
+                <div class="ai-cot">▾ 已深度思考 1.8s · 严格锚定本案 16 个结构化段落</div>
+                <div id="ai-stream-body">
+                  <div id="ai-pt-1" style="margin-bottom:7px;">
+                    <strong>1. 合同依法成立有效：</strong>村委与承包方所签《承包合同》系真实意思表示，不违背强制性规定，受法律保护 <span class="para-cite-pill">第 11 段</span>
+                  </div>
+                  <div id="ai-pt-2" style="margin-bottom:7px;">
+                    <strong>2. 鼓励交易与流转定性：</strong>履行近 14 年无异议，依合同相对性与诚实信用定性为土地经营权流转 <span class="para-cite-pill" id="ai-pill-12">第 12 段</span>
+                  </div>
+                  <div id="ai-pt-3">
+                    <strong>3. 规范请求权基础：</strong>并列援引民法典诚实信用及合同相对性核心条款 <span class="para-cite-pill">第 15 段</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Global Quick Search Floating Modal (Act 4A: ⌥⌘K) -->
+        <div id="hotkey-hud">
+          <span class="hud-key">⌥</span><span>+</span><span class="hud-key">⌘</span><span>+</span><span class="hud-key">K</span>
+          <span style="margin-left:6px;font-weight:500;color:#E5E2DC;">跨应用全局案例速查</span>
+        </div>
+
+        <div id="quick-search-overlay">
+          <div class="qs-head">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4E89" stroke-width="2.3">
+              <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+            </svg>
+            <div class="qs-query">民法典第465条 合同相对性</div>
+            <div class="qs-kbd-group">
+              <span class="kbd-cap">⌥⌘K</span>
+              <span class="kbd-cap">18 篇命中</span>
+            </div>
+          </div>
+          <div class="qs-split">
+            <div class="qs-left">
+              <div class="qs-item sel">
+                <div style="color:#1D4ED8;font-size:10px;margin-bottom:2px;">民事 · 2024-11-2-135-004</div>
+                <div>郯城县泉源镇后某村诉宋某财等土地承包合同纠纷案</div>
+              </div>
+              <div class="qs-item">
+                <div style="color:#1D4ED8;font-size:10px;margin-bottom:2px;">民事 · 2023-16-2-084-002</div>
+                <div>莎车县某五金建材店诉新疆兵团某交通集团买卖合同案</div>
+              </div>
+              <div class="qs-item">
+                <div style="color:#9A6316;font-size:10px;margin-bottom:2px;">最高法二审 · 2023-08-2-340-001</div>
+                <div>上海某科技公司诉甘肃某网络公司票据付款请求权案</div>
+              </div>
+            </div>
+            <div class="qs-right">
+              <div>
+                <div style="font-size:11px;color:#7A7F85;margin-bottom:4px;">入库编号 2024-11-2-135-004 · 山东省临沂市中级人民法院</div>
+                <div style="font-family:var(--font-serif);font-size:14.5px;font-weight:700;margin-bottom:8px;">郯城县泉源镇后某村诉宋某财、王某明土地承包经营权合同纠纷案</div>
+                <div class="qs-hold">
+                  <strong>【裁判要旨】</strong>如协议中未明确约定转让的是土地承包经营权还是土地经营权，应当根据鼓励交易、维护交易安全及诚实信用原则，认定为土地经营权的流转而非土地承包经营权的转让。
+                </div>
+              </div>
+              <div class="qs-foot-bar">
+                <span class="copy-gist-btn" id="qs-copy-btn">⌘C 一键复制【裁判要旨】</span>
+                <span id="copy-toast">✓ 已复制【裁判要旨】及标准引注</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Deterministic Cursor inside macOS window coordinate system -->
+        <div id="cursor-layer">
+          <div id="click-ring"></div>
+          <svg id="mac-cursor" viewBox="0 0 28 28">
+            <path d="M5,3 L5,22 L10.2,17.2 L14.2,25 L17.2,23.5 L13.2,15.8 L20.5,15.8 Z"
+                  fill="#181A1C" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4. iPhone 17+ Compact Paper Reader (Act 5 Foreground) -->
+      <div id="iphone-device">
+        <div class="iphone-screen">
+          <div class="dynamic-island"></div>
+          <div style="padding:4px 14px 6px;border-bottom:1px solid #DFD4BC;display:flex;justify-content:space-between;font-size:9px;color:#7C4D20;font-weight:600;">
+            <span>‹ 案例库 (5,652)</span>
+            <span>暖米纸面</span>
+            <span>•••</span>
+          </div>
+          <div style="flex:1;padding:12px 14px;font-family:var(--font-serif);color:#262017;overflow:hidden;">
+            <div style="font-family:var(--font-sans);font-size:8.5px;color:#8B7F6B;text-align:center;margin-bottom:4px;">2024-11-2-135-004 · 民事</div>
+            <div style="font-size:12.5px;font-weight:700;text-align:center;line-height:1.38;margin-bottom:9px;">郯城县后某村诉宋某财等土地承包合同纠纷案</div>
+            <div style="background:#F5EDD9;border-left:2.5px solid #7C4D20;padding:7px 8px;border-radius:4px;font-size:9.5px;line-height:1.62;margin-bottom:9px;">
+              <strong>【裁判要旨】</strong>依鼓励交易、维护交易安全及诚实信用原则，认定系土地经营权流转。
+            </div>
+            <div style="font-size:10px;line-height:1.72;text-indent:2em;">
+              依法成立的合同受法律保护。关联法条：<span style="color:#6A3E1A;text-decoration:underline dotted;">《民法典》第7条、第465条</span>。
+            </div>
+          </div>
+          <!-- Native iOS Multi-Detent Bottom Sheet -->
+          <div style="background:#FFFFFF;border-top:1px solid #DFD4BC;border-radius:16px 16px 0 0;padding:8px 12px 12px;box-shadow:0 -6px 18px rgba(38,32,23,0.08);">
+            <div style="width:28px;height:3.5px;background:#D2C8B2;border-radius:99px;margin:0 auto 7px;"></div>
+            <div style="display:flex;justify-content:space-around;font-size:9px;font-weight:600;color:#5C5242;margin-bottom:6px;">
+              <span style="color:#7C4D20;background:rgba(124,77,32,0.12);padding:2px 7px;border-radius:5px;">导读</span>
+              <span>批注</span>
+              <span>AI 研读</span>
+              <span>排版</span>
+            </div>
+            <div style="font-size:8.8px;color:#5C5242;background:#FAF6EC;padding:5px 7px;border-radius:6px;">
+              ⚡ 点击第465条反查本库 86 篇同条文案例
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= FLOATING EDITORIAL CAPTION ================= -->
+  <div id="caption-wrap">
+    <div id="caption-pill">
+      <span class="cap-dot"></span>
+      <span id="caption-text"></span>
+    </div>
+  </div>
+
+  <!-- ================= ACT 6: CLEAN CLOSING CARD ================= -->
+  <div id="act6-layer">
+    <div class="emblem-wrap" id="a6-emblem" style="margin-bottom:26px;">
+      <svg viewBox="0 0 108 108" width="108" height="108"><use href="#app-emblem-svg"/></svg>
+    </div>
+    <div class="close-title-row" id="a6-title">
+      <span class="close-title">人民法院案例库阅读器</span>
+      <span class="ver-badge">v0.4.0</span>
+    </div>
+    <div class="repo-box" id="a6-repo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#162A4C">
+        <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.02c-3.2.7-3.88-1.38-3.88-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+      </svg>
+      <span>github.com/wesky820/rmfy-case-reader</span>
+    </div>
+    <div class="close-meta" id="a6-meta">免费开源  ·  MIT License  ·  全平台安装包现已发布</div>
+    <div class="close-sub" id="a6-sub">内置 5,652 篇入库案例  ·  macOS  /  Windows  /  iOS  /  iPadOS</div>
+  </div>
+
+  <div id="paper-grain"></div>
+  <div id="ivory-fade"></div>
+</div>
+
+<script>
+(() => {
+  window.PROMO_DURATION = 36.0;
+
+  // Apple cubic-bezier(0.22, 1, 0.36, 1) approximation & smooth helpers
+  function clamp(v, lo = 0, hi = 1) { return Math.max(lo, Math.min(hi, v)); }
+  function prog(t, t0, t1) { return clamp((t - t0) / Math.max(0.0001, t1 - t0)); }
+  function easeOutQuint(x) { return 1 - Math.pow(1 - clamp(x), 5); }
+  function easeOutCubic(x) { return 1 - Math.pow(1 - clamp(x), 3); }
+  function easeInOutCubic(x) {
+    x = clamp(x);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+  // Critically damped gentle spring for popovers/cards
+  function springPop(x) {
+    x = clamp(x);
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    return 1 - Math.exp(-6.5 * x) * Math.cos(4.2 * x);
+  }
+  function lerp(a, b, u) { return a + (b - a) * u; }
+
+  // Exact typing schedule for Act 2: "民法典 第465条 合同相对性" (15 chars)
+  const SEARCH_TEXT = "民法典 第465条 合同相对性";
+  const KEY_TIMES = [
+    5.90, 6.07, 6.24, 6.44, // "民法典 "
+    6.62, 6.77, 6.91, 7.05, 7.20, 7.38, // "第465条 "
+    7.58, 7.75, 7.92, 8.09, 8.26  // "合同相对性"
+  ];
+
+  // Export exact audio event cues so generate_audio.py stays 100% synced!
+  window.AUDIO_CUES = {
+    duration: 36.0,
+    keystrokes: KEY_TIMES,
+    clicks: [5.65, 8.70, 10.25, 14.20, 17.55, 20.85, 24.35],
+    chimes: [
+      { t: 0.25, kind: "open_bloom" },
+      { t: 14.20, kind: "statute_popover" },
+      { t: 17.60, kind: "margin_note" },
+      { t: 19.60, kind: "spotlight_chord" },
+      { t: 20.90, kind: "copy_confirm" },
+      { t: 25.65, kind: "family_reveal" },
+      { t: 31.60, kind: "closing_resolve" }
+    ]
+  };
+
+  // Cache DOM references once
+  const el = (id) => document.getElementById(id);
+  const dom = {
+    light: el("morning-light"),
+    act1: el("act1-layer"),
+    a1Emblem: el("a1-emblem"),
+    a1Eye: el("a1-eyebrow"),
+    a1Title: el("a1-title"),
+    a1Sub: el("a1-sub"),
+    a1Badges: el("a1-badges"),
+
+    stage3d: el("stage-3d"),
+    rig: el("camera-rig"),
+    macWin: el("mac-window"),
+    winDev: el("win-device"),
+    ipadDev: el("ipad-device"),
+    iphoneDev: el("iphone-device"),
+    famBadges: el("family-badges"),
+
+    sbHitPill: el("sb-hit-pill"),
+    sbSearchBox: el("sb-search-box"),
+    sTyped: el("search-typed"),
+    sCaret: el("search-caret"),
+    sPlace: el("search-placeholder"),
+    ftsBar: el("fts-token-bar"),
+    tok1: el("tok-1"),
+    tok2: el("tok-2"),
+    tok3: el("tok-3"),
+    cpAll: el("cp-all"),
+    cpCivil: el("cp-civil"),
+    cards: [el("ccard-0"), el("ccard-1"), el("ccard-2"), el("ccard-3")],
+
+    paperWrap: el("paper-scroll-wrap"),
+    para12: el("para-12"),
+    hlTarget: el("hl-target"),
+    cite465: el("cite-465"),
+    selbar: el("selbar-mock"),
+    citecard: el("citecard-mock"),
+    marginNote: el("margin-note-card"),
+
+    itabGuide: el("itab-guide"),
+    itabNotes: el("itab-notes"),
+    itabAi: el("itab-ai"),
+    paneGuide: el("pane-guide"),
+    paneAi: el("pane-ai"),
+    aiPt1: el("ai-pt-1"),
+    aiPt2: el("ai-pt-2"),
+    aiPt3: el("ai-pt-3"),
+    aiPill12: el("ai-pill-12"),
+
+    hotkeyHud: el("hotkey-hud"),
+    qsOverlay: el("quick-search-overlay"),
+    copyToast: el("copy-toast"),
+
+    cursor: el("mac-cursor"),
+    clickRing: el("click-ring"),
+
+    captionWrap: el("caption-wrap"),
+    captionPill: el("caption-pill"),
+    captionText: el("caption-text"),
+
+    act6: el("act6-layer"),
+    a6Emblem: el("a6-emblem"),
+    a6Title: el("a6-title"),
+    a6Repo: el("a6-repo"),
+    a6Meta: el("a6-meta"),
+    a6Sub: el("a6-sub"),
+    ivoryFade: el("ivory-fade")
+  };
+
+  // Piecewise camera keyframes in 3D space (tx, ty, scale, rx, ry)
+  // Note: #mac-window is 1480x844 at left:220, top:74 (center is 960, 496).
+  const CAM_KEYS = [
+    // Act 1 -> Act 2 entry
+    { t: 4.10,  tx: 0,    ty: 44,   sc: 0.88, rx: 7.5,  ry: 0.0  },
+    // Act 2: Macro focus on Left Sidebar + Search + Case Cards (generous ivory margin on left & top)
+    { t: 5.35,  tx: 215,  ty: 82,   sc: 1.26, rx: 1.4,  ry: 3.2  },
+    { t: 10.90, tx: 205,  ty: 70,   sc: 1.25, rx: 1.0,  ry: 2.8  },
+    // Act 3: Glide to full 3-column view — Left Sidebar + Center Paper + #citecard + Margin Note + Right Inspector all 100% unclipped!
+    { t: 12.45, tx: 0,    ty: -6,   sc: 1.06, rx: 0.6,  ry: -1.0 },
+    { t: 16.20, tx: -10,  ty: -12,  sc: 1.08, rx: 0.5,  ry: -1.2 },
+    { t: 19.20, tx: -14,  ty: -12,  sc: 1.08, rx: 0.5,  ry: -1.2 },
+    // Act 4A: Crisp center framing for Global Quick Search (⌥⌘K)
+    { t: 20.05, tx: 0,    ty: -4,   sc: 1.06, rx: 0.8,  ry: 0.0  },
+    { t: 22.00, tx: 0,    ty: -4,   sc: 1.06, rx: 0.8,  ry: 0.0  },
+    // Act 4B: Smooth pan right to Multi-Provider AI Research + Center Paper ¶12 flash (toolbar 100% visible!)
+    { t: 22.95, tx: -195, ty: 58,   sc: 1.24, rx: 0.8,  ry: -3.0 },
+    { t: 25.25, tx: -190, ty: 52,   sc: 1.24, rx: 0.8,  ry: -2.8 },
+    // Act 5: Pull back to wide Tri-Platform Family Showcase!
+    { t: 26.85, tx: 0,    ty: -4,   sc: 0.96, rx: 1.6,  ry: 0.0  },
+    { t: 31.30, tx: 0,    ty: -8,   sc: 0.98, rx: 1.1,  ry: 0.0  },
+    // Act 6: Gentle recede out
+    { t: 32.35, tx: 0,    ty: -28,  sc: 0.90, rx: 3.8,  ry: 0.0  }
+  ];
+
+  function evalCamera(t) {
+    if (t <= CAM_KEYS[0].t) return CAM_KEYS[0];
+    if (t >= CAM_KEYS[CAM_KEYS.length - 1].t) return CAM_KEYS[CAM_KEYS.length - 1];
+    for (let i = 0; i < CAM_KEYS.length - 1; i++) {
+      const a = CAM_KEYS[i], b = CAM_KEYS[i + 1];
+      if (t >= a.t && t <= b.t) {
+        const u = easeInOutCubic((t - a.t) / (b.t - a.t));
+        return {
+          tx: lerp(a.tx, b.tx, u),
+          ty: lerp(a.ty, b.ty, u),
+          sc: lerp(a.sc, b.sc, u),
+          rx: lerp(a.rx, b.rx, u),
+          ry: lerp(a.ry, b.ry, u)
+        };
+      }
+    }
+    return CAM_KEYS[0];
+  }
+
+  // Compute unscaled layout coordinates of any element inside #mac-window so cursor clicks land dead-center!
+  function relCenter(targetEl, dx = 0, dy = 0) {
+    let x = targetEl.offsetWidth * 0.5 + dx;
+    let y = targetEl.offsetHeight * 0.5 + dy;
+    let cur = targetEl;
+    while (cur && cur !== dom.macWin) {
+      x += cur.offsetLeft;
+      y += cur.offsetTop;
+      cur = cur.offsetParent;
+    }
+    return { x, y };
+  }
+
+  let cursorKeyframes = null;
+  function buildCursorKeyframes() {
+    // Temporarily reveal panes needed for exact offset measurement
+    const prevQs = dom.qsOverlay.style.display;
+    const prevAi = dom.paneAi.style.display;
+    const prevGuide = dom.paneGuide.style.display;
+    const prevSel = dom.selbar.style.display;
+    dom.qsOverlay.style.display = "block";
+    dom.paneGuide.style.display = "none";
+    dom.paneAi.style.display = "flex";
+    dom.selbar.style.display = "flex";
+
+    // Align #margin-note-card pixel-perfectly to ¶ 12 top, and #citecard right above ¶ 15!
+    const p12Top = dom.para12.offsetTop;
+    dom.marginNote.style.top = `${p12Top}px`;
+    const p15El = document.getElementById("para-15");
+    dom.citecard.style.top = `${Math.max(220, p15El.offsetTop - 216)}px`;
+    dom.citecard.style.left = "96px";
+    dom.selbar.style.top = `${p12Top - 42}px`;
+    dom.selbar.style.left = "240px";
+
+    const ptSearch = relCenter(dom.sbSearchBox, -35, 0);
+    const ptCivil = relCenter(dom.cpCivil, 0, 0);
+    const ptCard0 = relCenter(dom.cards[0], 0, -6);
+    // Note: in Act 3, paperWrap translates Y by -72px! Account for -72px on elements inside paperWrap:
+    const PAPER_SCROLL_Y = -72;
+    const ptCite465 = relCenter(dom.cite465, 0, PAPER_SCROLL_Y);
+    const ptHlStart = relCenter(dom.hlTarget, -95, PAPER_SCROLL_Y - 12);
+    const ptHlEnd = relCenter(dom.hlTarget, 95, PAPER_SCROLL_Y - 12);
+    const ptSelNote = relCenter(dom.selbar, 18, PAPER_SCROLL_Y);
+    const ptQsCopy = relCenter(document.getElementById("qs-copy-btn"), 0, 0);
+    const ptAiPill12 = relCenter(dom.aiPill12, 0, 0);
+
+    dom.qsOverlay.style.display = prevQs;
+    dom.paneAi.style.display = prevAi;
+    dom.paneGuide.style.display = prevGuide;
+    dom.selbar.style.display = prevSel;
+
+    cursorKeyframes = [
+      { t: 5.00,  x: 280,           y: 230 },
+      { t: 5.62,  x: ptSearch.x,    y: ptSearch.y },   // Click search input @ 5.65
+      { t: 8.38,  x: ptSearch.x + 24, y: ptSearch.y + 8 },
+      { t: 8.68,  x: ptCivil.x,     y: ptCivil.y },    // Click 民事 2,377 @ 8.70
+      { t: 9.85,  x: ptCard0.x,     y: ptCard0.y },
+      { t: 10.25, x: ptCard0.x,     y: ptCard0.y },    // Click top case card @ 10.25
+      { t: 11.45, x: 520,           y: 380 },
+      { t: 13.75, x: ptCite465.x - 16, y: ptCite465.y - 12 },
+      { t: 14.18, x: ptCite465.x,   y: ptCite465.y },  // Click 第465条 @ 14.20
+      { t: 16.15, x: ptCite465.x,   y: ptCite465.y },
+      { t: 16.80, x: ptHlStart.x,   y: ptHlStart.y },  // Sweep highlight across ¶ 12
+      { t: 17.22, x: ptHlEnd.x,     y: ptHlEnd.y },
+      { t: 17.53, x: ptSelNote.x,   y: ptSelNote.y },  // Click 添加边注 @ 17.55
+      { t: 19.30, x: 760,           y: 440 },
+      { t: 20.45, x: ptQsCopy.x + 25, y: ptQsCopy.y - 10 },
+      { t: 20.83, x: ptQsCopy.x,    y: ptQsCopy.y },   // Click 一键复制【裁判要旨】 @ 20.85
+      { t: 22.30, x: 1180,          y: 350 },
+      { t: 24.32, x: ptAiPill12.x,  y: ptAiPill12.y }, // Click [第 12 段] pill @ 24.35
+      { t: 25.40, x: ptAiPill12.x + 18, y: ptAiPill12.y + 22 }
+    ];
+  }
+
+  function evalCursor(t) {
+    if (!cursorKeyframes) buildCursorKeyframes();
+    const K = cursorKeyframes;
+    if (t <= K[0].t) return K[0];
+    if (t >= K[K.length - 1].t) return K[K.length - 1];
+    for (let i = 0; i < K.length - 1; i++) {
+      const a = K[i], b = K[i + 1];
+      if (t >= a.t && t <= b.t) {
+        const u = easeInOutCubic((t - a.t) / (b.t - a.t));
+        return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u) };
+      }
+    }
+    return K[0];
+  }
+
+  // Caption schedule across Acts 2–5
+  const CAPTIONS = [
+    { t0: 5.35,  t1: 11.25, text: "案例级 FTS5 检索引擎  ·  搜案例，而非搜 PDF 碎片" },
+    { t0: 11.75, t1: 19.25, text: "纸面级中文排版  ·  并列多条文识别  ·  免隐藏侧栏段落对齐边注" },
+    { t0: 19.70, t1: 25.25, text: "⌥⌘K 跨应用速查  ·  多服务商 AI 逐段溯源研读" },
+    { t0: 25.85, t1: 31.20, text: "一套案例库  ·  macOS / Windows / iOS / iPadOS 全平台原生体验" }
+  ];
+
+  window.setTime = function setTime(t) {
+    t = clamp(t, 0, window.PROMO_DURATION);
+
+    // 0. Morning light gentle sweep
+    const lightShift = Math.sin(t * 0.22) * 38;
+    dom.light.style.transform = `translate3d(${lightShift.toFixed(1)}px, ${(Math.cos(t * 0.18) * 18).toFixed(1)}px, 0)`;
+
+    // =====================================================================
+    // ACT 1 (0.0s – 5.0s): Poetic Opening
+    // =====================================================================
+    const a1Out = 1 - easeInOutCubic(prog(t, 4.15, 4.95));
+    if (t < 5.0) {
+      dom.act1.style.display = "flex";
+      dom.act1.style.opacity = a1Out.toFixed(4);
+      dom.act1.style.transform = `scale(${lerp(0.94, 1.0, a1Out).toFixed(4)})`;
+
+      const pEmb = springPop(prog(t, 0.12, 1.15));
+      dom.a1Emblem.style.opacity = clamp(prog(t, 0.12, 0.65)).toFixed(4);
+      dom.a1Emblem.style.transform = `translateY(${lerp(24, 0, pEmb).toFixed(1)}px) scale(${lerp(0.84, 1, pEmb).toFixed(4)})`;
+
+      const pEye = easeOutQuint(prog(t, 0.35, 1.15));
+      dom.a1Eye.style.opacity = pEye.toFixed(4);
+      dom.a1Eye.style.transform = `translateY(${lerp(14, 0, pEye).toFixed(1)}px)`;
+
+      const pTit = easeOutQuint(prog(t, 0.50, 1.55));
+      dom.a1Title.style.opacity = pTit.toFixed(4);
+      dom.a1Title.style.transform = `translateY(${lerp(20, 0, pTit).toFixed(1)}px)`;
+      dom.a1Title.style.letterSpacing = `${lerp(0.16, 0.07, pTit).toFixed(4)}em`;
+
+      const pSub = easeOutQuint(prog(t, 1.05, 2.00));
+      dom.a1Sub.style.opacity = pSub.toFixed(4);
+      dom.a1Sub.style.transform = `translateY(${lerp(16, 0, pSub).toFixed(1)}px)`;
+
+      const pBad = easeOutQuint(prog(t, 1.55, 2.50));
+      dom.a1Badges.style.opacity = pBad.toFixed(4);
+      dom.a1Badges.style.transform = `translateY(${lerp(14, 0, pBad).toFixed(1)}px)`;
+    } else {
+      dom.act1.style.display = "none";
+    }
+
+    // =====================================================================
+    // 3D STAGE & CAMERA RIG (Acts 2 – 5: 4.2s – 32.3s)
+    // =====================================================================
+    const stageIn = easeOutCubic(prog(t, 4.20, 5.15));
+    const stageOut = 1 - easeInOutCubic(prog(t, 31.35, 32.20));
+    const stageVis = Math.min(stageIn, stageOut);
+
+    if (stageVis > 0.002) {
+      dom.stage3d.style.visibility = "visible";
+      dom.rig.style.opacity = stageVis.toFixed(4);
+      const cam = evalCamera(t);
+      // Subtle organic parallax float in Act 5
+      const floatY = t > 26.5 ? Math.sin((t - 26.5) * 1.1) * 4.0 : 0;
+      const floatRY = t > 26.5 ? Math.sin((t - 26.5) * 0.85) * 1.1 : 0;
+      dom.rig.style.transform =
+        `translate3d(${cam.tx.toFixed(2)}px, ${(cam.ty + floatY).toFixed(2)}px, 0px) ` +
+        `scale(${cam.sc.toFixed(4)}) ` +
+        `rotateX(${cam.rx.toFixed(3)}deg) rotateY(${(cam.ry + floatRY).toFixed(3)}deg)`;
+    } else {
+      dom.stage3d.style.visibility = "hidden";
+      dom.rig.style.opacity = "0";
+    }
+
+    // In Act 5 (25.5s – 31.5s), mac-window scales nicely into center-back hero while Windows/iPad/iPhone bloom around it!
+    const famP = easeOutQuint(prog(t, 25.55, 27.15));
+    if (famP > 0.001) {
+      // macOS window settles center-high so iPad (left), Windows 11 (right), and iPhone (front) are all unobstructed!
+      const macSc = lerp(1.0, 0.54, famP);
+      const macX = lerp(0, -28, famP);
+      const macY = lerp(0, -108, famP);
+      dom.macWin.style.transform = `translate3d(${macX.toFixed(1)}px, ${macY.toFixed(1)}px, ${lerp(0, -60, famP).toFixed(1)}px) scale(${macSc.toFixed(4)})`;
+
+      // Windows 11 Desktop on Right (100% visible titlebar & controls)
+      const wP = easeOutQuint(prog(t, 25.75, 27.25));
+      dom.winDev.style.display = "flex";
+      dom.winDev.style.opacity = wP.toFixed(4);
+      dom.winDev.style.transform =
+        `translate3d(${lerp(130, 0, wP).toFixed(1)}px, ${lerp(36, 0, wP).toFixed(1)}px, 35px) ` +
+        `scale(0.88) rotateY(-10deg)`;
+
+      // iPadOS Split View on Left
+      const ipdP = easeOutQuint(prog(t, 25.95, 27.40));
+      dom.ipadDev.style.display = "block";
+      dom.ipadDev.style.opacity = ipdP.toFixed(4);
+      dom.ipadDev.style.transform =
+        `translate3d(${lerp(-130, 0, ipdP).toFixed(1)}px, ${lerp(44, 0, ipdP).toFixed(1)}px, 55px) ` +
+        `scale(0.88) rotateY(10deg)`;
+
+      // iPhone Compact Reader in Foreground
+      const iphP = springPop(prog(t, 26.20, 27.65));
+      dom.iphoneDev.style.display = "block";
+      dom.iphoneDev.style.opacity = clamp(prog(t, 26.20, 26.90)).toFixed(4);
+      dom.iphoneDev.style.transform =
+        `translate3d(0px, ${lerp(85, 0, iphP).toFixed(1)}px, 120px) scale(0.92) rotateY(-5deg)`;
+
+      // Platform pills header
+      const fbOp = Math.min(easeOutCubic(prog(t, 26.35, 27.20)), 1 - easeInOutCubic(prog(t, 31.10, 31.80)));
+      dom.famBadges.style.opacity = fbOp.toFixed(4);
+      dom.famBadges.style.transform = `translateY(${lerp(-12, 0, fbOp).toFixed(1)}px)`;
+    } else {
+      dom.macWin.style.transform = "none";
+      dom.winDev.style.display = "none";
+      dom.ipadDev.style.display = "none";
+      dom.iphoneDev.style.display = "none";
+      dom.famBadges.style.opacity = "0";
+    }
+
+    // =====================================================================
+    // ACT 2: SEARCH BAR TYPING, CATEGORY CHIPS & CASE CARDS
+    // =====================================================================
+    let charCount = 0;
+    for (let i = 0; i < KEY_TIMES.length; i++) {
+      if (t >= KEY_TIMES[i]) charCount = i + 1;
+    }
+    const typed = SEARCH_TEXT.slice(0, charCount);
+    dom.sTyped.textContent = typed;
+    dom.sPlace.style.display = charCount > 0 || t >= 5.65 ? "none" : "inline";
+    dom.sbSearchBox.className = (t >= 5.65 && t < 11.6) ? "sb-search-box focused" : "sb-search-box";
+    dom.sCaret.style.opacity = (t >= 5.65 && t < 11.4 && Math.floor(t * 2.5) % 2 === 0) ? "1" : (t >= 5.85 && t <= 8.5 ? "1" : "0");
+
+    // FTS token breakdown chips
+    const showFts = t >= 6.40;
+    dom.ftsBar.style.display = showFts ? "flex" : "none";
+    dom.tok1.style.opacity = easeOutCubic(prog(t, 6.40, 6.65)).toFixed(3);
+    dom.tok2.style.opacity = easeOutCubic(prog(t, 7.30, 7.55)).toFixed(3);
+    dom.tok3.style.opacity = easeOutCubic(prog(t, 8.25, 8.50)).toFixed(3);
+
+    // Dynamic hit count pill & category pills
+    if (t < 6.35) {
+      dom.sbHitPill.textContent = "5,652 篇";
+    } else if (t < 7.35) {
+      dom.sbHitPill.textContent = "1,482 篇";
+    } else if (t < 8.30) {
+      dom.sbHitPill.textContent = "86 篇";
+    } else {
+      dom.sbHitPill.textContent = "18 篇命中";
+    }
+
+    const civilActive = t >= 8.70;
+    dom.cpAll.className = civilActive ? "cat-pill" : "cat-pill active";
+    dom.cpCivil.className = civilActive ? "cat-pill active" : "cat-pill";
+
+    // Ranked case cards cascade
+    for (let i = 0; i < dom.cards.length; i++) {
+      const c = dom.cards[i];
+      if (t < 8.30) {
+        // Initial library state before query finishes
+        c.style.opacity = t < 5.9 ? "0.92" : "0.42";
+        c.style.transform = "none";
+        c.className = i === 0 && t < 5.9 ? "case-card selected" : "case-card";
+      } else {
+        const cp = easeOutQuint(prog(t, 8.35 + i * 0.11, 8.95 + i * 0.11));
+        c.style.opacity = cp.toFixed(4);
+        c.style.transform = `translateY(${lerp(18, 0, cp).toFixed(1)}px)`;
+        const isSel = i === 0 && t >= 10.25;
+        c.className = isSel ? "case-card selected" : "case-card";
+      }
+    }
+
+    // =====================================================================
+    // ACT 3: PAPER SCROLL, #CITECARD POPOVER & PIXEL-ALIGNED MARGIN NOTE
+    // =====================================================================
+    if (!cursorKeyframes) buildCursorKeyframes();
+    // Smooth scroll paper down slightly in Act 3 so ¶11, ¶12, ¶15 sit squarely in frame
+    let paperY = 0;
+    if (t >= 12.20 && t < 25.50) {
+      paperY = lerp(0, -72, easeInOutCubic(prog(t, 12.20, 13.55)));
+    }
+    dom.paperWrap.style.transform = `translateY(${paperY.toFixed(1)}px)`;
+    dom.itabNotes.textContent = t >= 17.60 ? "批注 (1)" : "批注";
+
+    // Chained statute click on 第465条 (14.20s – 16.45s)
+    const citeOn = t >= 14.20 && t < 16.55;
+    dom.cite465.className = citeOn ? "cite-link active-cite" : "cite-link";
+
+    const popIn = springPop(prog(t, 14.22, 14.78));
+    const popOut = 1 - easeInOutCubic(prog(t, 16.25, 16.65));
+    const popVis = Math.min(clamp(prog(t, 14.22, 14.42)), popOut);
+    if (popVis > 0.005) {
+      dom.citecard.style.display = "block";
+      dom.citecard.style.opacity = popVis.toFixed(4);
+      dom.citecard.style.transform = `translateY(${lerp(12, 0, popIn).toFixed(1)}px) scale(${lerp(0.90, 1.0, popIn).toFixed(4)})`;
+    } else {
+      dom.citecard.style.display = "none";
+    }
+
+    // Amber highlight sweep on ¶ 12 (16.80s – 17.25s) + #selbar (17.22s – 17.65s)
+    const hlProg = easeInOutCubic(prog(t, 16.82, 17.24));
+    if (hlProg > 0.01) {
+      const pct = (hlProg * 100).toFixed(1);
+      dom.hlTarget.style.background = `linear-gradient(90deg, rgba(255, 210, 86, 0.52) ${pct}%, transparent ${pct}%)`;
+      if (t >= 17.60) {
+        dom.hlTarget.style.borderBottom = "1.5px solid #8B5A2B";
+      } else {
+        dom.hlTarget.style.borderBottom = "none";
+      }
+    } else {
+      dom.hlTarget.style.background = "transparent";
+      dom.hlTarget.style.borderBottom = "none";
+    }
+
+    const selVis = Math.min(easeOutCubic(prog(t, 17.22, 17.38)), 1 - easeOutCubic(prog(t, 17.58, 17.75)));
+    if (selVis > 0.01) {
+      dom.selbar.style.display = "flex";
+      dom.selbar.style.opacity = selVis.toFixed(4);
+      dom.selbar.style.transform = `translateY(${lerp(6, 0, selVis).toFixed(1)}px)`;
+    } else {
+      dom.selbar.style.display = "none";
+    }
+
+    // Right-margin note card aligned with ¶ 12 (slides in @ 17.60s and stays!)
+    const mnP = springPop(prog(t, 17.60, 18.25));
+    const mnOp = clamp(prog(t, 17.60, 17.95));
+    if (mnOp > 0.01) {
+      dom.marginNote.style.display = "block";
+      dom.marginNote.style.opacity = mnOp.toFixed(4);
+      dom.marginNote.style.transform = `translateX(${lerp(22, 0, mnP).toFixed(1)}px)`;
+    } else {
+      dom.marginNote.style.display = "none";
+    }
+
+    // Paragraph 12 flash when AI citation pill [第 12 段] is clicked @ 24.35s
+    if (t >= 24.35 && t <= 25.35) {
+      const fl = Math.sin(clamp((t - 24.35) / 1.0) * Math.PI);
+      dom.para12.style.background = `rgba(255, 196, 64, ${(fl * 0.42).toFixed(3)})`;
+      dom.para12.className = "doc-para active-p";
+    } else {
+      dom.para12.style.background = "transparent";
+      dom.para12.className = (t >= 16.8) ? "doc-para active-p" : "doc-para";
+    }
+
+    // =====================================================================
+    // ACT 4A: GLOBAL QUICK SEARCH (⌥⌘K) & ACT 4B: AI RESEARCH PANEL
+    // =====================================================================
+    const hudVis = Math.min(easeOutCubic(prog(t, 19.52, 19.72)), 1 - easeOutCubic(prog(t, 20.55, 20.80)));
+    dom.hotkeyHud.style.display = hudVis > 0.01 ? "flex" : "none";
+    dom.hotkeyHud.style.opacity = hudVis.toFixed(4);
+    dom.hotkeyHud.style.transform = `translateY(${lerp(-10, 0, hudVis).toFixed(1)}px) scale(${lerp(0.94, 1.0, hudVis).toFixed(4)})`;
+
+    const qsIn = springPop(prog(t, 19.72, 20.22));
+    const qsOut = 1 - easeInOutCubic(prog(t, 21.95, 22.35));
+    const qsVis = Math.min(clamp(prog(t, 19.72, 19.95)), qsOut);
+    if (qsVis > 0.01) {
+      dom.qsOverlay.style.display = "block";
+      dom.qsOverlay.style.opacity = qsVis.toFixed(4);
+      dom.qsOverlay.style.transform = `translateY(${lerp(18, 0, qsIn).toFixed(1)}px) scale(${lerp(0.93, 1.0, qsIn).toFixed(4)})`;
+      const cpToast = easeOutQuint(prog(t, 20.88, 21.18));
+      dom.copyToast.style.opacity = cpToast.toFixed(4);
+      dom.copyToast.style.transform = `scale(${lerp(0.9, 1.0, cpToast).toFixed(3)})`;
+    } else {
+      dom.qsOverlay.style.display = "none";
+    }
+
+    // Inspector tab switch to AI 研读 at 22.15s
+    const aiMode = t >= 22.15 && t < 25.60;
+    dom.itabGuide.className = aiMode ? "" : "on";
+    dom.itabAi.className = aiMode ? "on" : "";
+    dom.paneGuide.style.display = aiMode ? "none" : "flex";
+    dom.paneAi.style.display = aiMode ? "flex" : "none";
+
+    if (aiMode) {
+      const p1 = easeOutCubic(prog(t, 22.65, 23.15));
+      const p2 = easeOutCubic(prog(t, 23.15, 23.65));
+      const p3 = easeOutCubic(prog(t, 23.65, 24.15));
+      dom.aiPt1.style.opacity = p1.toFixed(4);
+      dom.aiPt1.style.transform = `translateY(${lerp(8, 0, p1).toFixed(1)}px)`;
+      dom.aiPt2.style.opacity = p2.toFixed(4);
+      dom.aiPt2.style.transform = `translateY(${lerp(8, 0, p2).toFixed(1)}px)`;
+      dom.aiPt3.style.opacity = p3.toFixed(4);
+      dom.aiPt3.style.transform = `translateY(${lerp(8, 0, p3).toFixed(1)}px)`;
+      dom.aiPill12.className = (t >= 24.32) ? "para-cite-pill glow" : "para-cite-pill";
+    }
+
+    // =====================================================================
+    // DETERMINISTIC CURSOR & CLICK RIPPLES
+    // =====================================================================
+    const curVisible = t >= 5.20 && t <= 25.25;
+    if (curVisible) {
+      const cpos = evalCursor(t);
+      let cScale = 1.0;
+      let ringOp = 0;
+      let ringSc = 0.3;
+      for (const ct of window.AUDIO_CUES.clicks) {
+        const dt = t - ct;
+        if (dt >= -0.04 && dt <= 0.16) {
+          cScale = 0.84;
+        }
+        if (dt >= 0 && dt <= 0.48) {
+          const rp = dt / 0.48;
+          ringOp = Math.max(ringOp, (1 - rp) * 0.9);
+          ringSc = lerp(0.35, 1.55, easeOutCubic(rp));
+        }
+      }
+      const fadeCur = Math.min(prog(t, 5.20, 5.45), 1 - prog(t, 25.00, 25.25));
+      dom.cursor.style.opacity = fadeCur.toFixed(4);
+      dom.cursor.style.transform = `translate3d(${cpos.x.toFixed(1)}px, ${cpos.y.toFixed(1)}px, 0) scale(${cScale.toFixed(3)})`;
+      dom.clickRing.style.opacity = ringOp.toFixed(4);
+      dom.clickRing.style.transform = `translate3d(${cpos.x.toFixed(1)}px, ${cpos.y.toFixed(1)}px, 0) scale(${ringSc.toFixed(3)})`;
+    } else {
+      dom.cursor.style.opacity = "0";
+      dom.clickRing.style.opacity = "0";
+    }
+
+    // =====================================================================
+    // FLOATING EDITORIAL CAPTION PILL (Acts 2 – 5)
+    // =====================================================================
+    let activeCap = null;
+    for (const c of CAPTIONS) {
+      if (t >= c.t0 && t <= c.t1) { activeCap = c; break; }
+    }
+    if (activeCap) {
+      const cin = easeOutCubic(prog(t, activeCap.t0, activeCap.t0 + 0.45));
+      const cout = 1 - easeInOutCubic(prog(t, activeCap.t1 - 0.45, activeCap.t1));
+      const cop = Math.min(cin, cout);
+      dom.captionWrap.style.display = "flex";
+      dom.captionPill.style.opacity = cop.toFixed(4);
+      dom.captionPill.style.transform = `translateY(${lerp(14, 0, cop).toFixed(1)}px)`;
+      dom.captionText.textContent = activeCap.text;
+    } else {
+      dom.captionWrap.style.display = "none";
+    }
+
+    // =====================================================================
+    // ACT 6 (31.5s – 36.0s): CLEAN CLOSING CARD & GENTLE IVORY FADE
+    // =====================================================================
+    if (t >= 31.45) {
+      dom.act6.style.display = "flex";
+      const pE = springPop(prog(t, 31.55, 32.35));
+      dom.a6Emblem.style.opacity = clamp(prog(t, 31.55, 32.00)).toFixed(4);
+      dom.a6Emblem.style.transform = `translateY(${lerp(20, 0, pE).toFixed(1)}px) scale(${lerp(0.86, 1, pE).toFixed(4)})`;
+
+      const pT = easeOutQuint(prog(t, 31.75, 32.50));
+      dom.a6Title.style.opacity = pT.toFixed(4);
+      dom.a6Title.style.transform = `translateY(${lerp(16, 0, pT).toFixed(1)}px)`;
+
+      const pR = easeOutQuint(prog(t, 31.95, 32.70));
+      dom.a6Repo.style.opacity = pR.toFixed(4);
+      dom.a6Repo.style.transform = `translateY(${lerp(14, 0, pR).toFixed(1)}px)`;
+
+      const pM = easeOutQuint(prog(t, 32.15, 32.90));
+      dom.a6Meta.style.opacity = pM.toFixed(4);
+      dom.a6Sub.style.opacity = pM.toFixed(4);
+    } else {
+      dom.act6.style.display = "none";
+    }
+
+    // Gentle fade to warm ivory in final 0.85s (35.15s – 36.00s)
+    const endVeil = easeInOutCubic(prog(t, 35.15, 35.95));
+    dom.ivoryFade.style.opacity = endVeil.toFixed(4);
+  };
+
+  // Measure exact unscaled layout coordinates while #stage-3d is mounted & unscaled, BEFORE setTime(0)!
+  buildCursorKeyframes();
+  window.setTime(0);
+})();
+</script>
+</body>
+</html>

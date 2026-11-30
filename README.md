@@ -13,6 +13,10 @@
 - **开箱即用**：内置清洗去重后的 **5,652 篇**人民法院案例库参考案例与最高人民法院指导性案例（共 **90,958 个**结构化段落），首次启动自动完成本地解压建库与全文索引，离线即可秒级检索。
 - **本地与隐私优先**：文书检索、高亮与批注全部保存在本机 SQLite 数据库；AI 接口密钥与可选扩展凭证均通过系统级安全机制加密存储（macOS / iOS 钥匙串 Keychain、Windows DPAPI `safeStorage`），零遥测、零明文落盘。
 
+<p align="center"><img src="docs/promo-preview.gif" width="100%" alt="人民法院案例库阅读器 宣传预览"></p>
+
+🎬 [点击下载 / 观看 1080p 60fps 有声高清宣传片 (MP4)](https://github.com/wesky820/rmfy-case-reader/releases/download/v0.4.0/rmfy-case-reader-Promo-1080p.mp4)
+
 ---
 
 ## 内置案例库概览
@@ -211,6 +215,13 @@ rmfy-case-reader/
 │   ├── Info.plist                       # iOS 应用权限、文档类型与多窗口方向配置
 │   ├── Assets.xcassets/                 # iOS / iPadOS 应用图标资产
 │   └── build-ipa.sh                     # 模拟器/真机编译校验与免签名 .ipa 打包脚本
+├── docs/
+│   ├── promo-preview.gif                # GitHub README 演示动画预览
+│   └── promo-poster.png                 # 1080p 宣传片高清封面海报
+├── promo/
+│   ├── scene.html                       # 1080p60 六幕式宣传片确定性时间轴渲染画布
+│   ├── generate_audio.py                # 毡音钢琴和弦、按键声与界面泛音音效合成脚本
+│   └── render.js                        # 无头逐帧渲染与 FFmpeg H.264/AAC 合成管线
 └── scripts/
     ├── build.sh                         # macOS Release 编译与 .app 签名打包脚本
     └── install.sh                       # macOS 本地一键替换安装脚本
