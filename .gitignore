@@ -1,0 +1,26 @@
+# SwiftPM & Xcode
+.build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+
+# Build output bundles (distributed via GitHub Releases)
+dist/
+
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Local runtime databases & secrets
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.*
+
+# Keep bundled sanitized seed database
+!Resources/seed_cases.sqlite.gz
