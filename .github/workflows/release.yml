@@ -1,4 +1,4 @@
-name: Build & Release macOS App
+name: Build & Release Multi-Platform Apps
 
 on:
   push:
@@ -6,11 +6,13 @@ on:
       - "v*"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-macos:
+    name: Build macOS App
     runs-on: macos-14
-    permissions:
-      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,20 +20,121 @@ jobs:
       - name: Build release app bundle
         run: bash scripts/build.sh release
 
-      - name: Package zip archive
+      - name: Package macOS zip archive
         run: |
-          cd dist
-          ditto -c -k --keepParent "人民法院案例库阅读器.app" "rmfy-case-reader-macOS.zip"
+          ditto -c -k --keepParent "dist/人民法院案例库阅读器.app" "dist/rmfy-case-reader-macOS.zip"
+          test -s "dist/rmfy-case-reader-macOS.zip"
+          ls -lh "dist/rmfy-case-reader-macOS.zip"
 
-      - name: Upload build artifact
+      - name: Upload macOS build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rmfy-case-reader-macOS
+          name: macos-pkg
           path: dist/rmfy-case-reader-macOS.zip
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows Setup & Portable
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: windows
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: windows/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Windows unit & headless Electron E2E tests
+        run: npm test
+
+      - name: Package Windows NSIS installer & Portable executable
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm run dist:win -- --publish never
+          setup_src=(dist/rmfy-case-reader-Windows-Setup-*-x64.exe)
+          portable_src=(dist/rmfy-case-reader-Windows-Portable-*-x64.exe)
+          test -f "${setup_src[0]}"
+          test -f "${portable_src[0]}"
+          cp -f "${setup_src[0]}" dist/rmfy-case-reader-Windows-Setup.exe
+          cp -f "${portable_src[0]}" dist/rmfy-case-reader-Windows-Portable.exe
+          test -s dist/rmfy-case-reader-Windows-Setup.exe
+          test -s dist/rmfy-case-reader-Windows-Portable.exe
+          ls -lh dist/rmfy-case-reader-Windows-Setup.exe dist/rmfy-case-reader-Windows-Portable.exe
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-pkg
+          path: |
+            windows/dist/rmfy-case-reader-Windows-Setup.exe
+            windows/dist/rmfy-case-reader-Windows-Portable.exe
+          if-no-files-found: error
+
+  build-ios:
+    name: Build iOS & iPadOS Unsigned IPA
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure XcodeGen is installed
+        run: which xcodegen || brew install xcodegen
+
+      - name: Build unsigned iOS / iPadOS IPA
+        run: |
+          bash ios/build-ipa.sh
+          test -s "dist/rmfy-case-reader-iOS.ipa"
+          ls -lh "dist/rmfy-case-reader-iOS.ipa"
+
+      - name: Upload iOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-pkg
+          path: dist/rmfy-case-reader-iOS.ipa
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - build-macos
+      - build-windows
+      - build-ios
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify release assets
+        run: |
+          ls -lh release-assets
+          test -s release-assets/rmfy-case-reader-macOS.zip
+          test -s release-assets/rmfy-case-reader-Windows-Setup.exe
+          test -s release-assets/rmfy-case-reader-Windows-Portable.exe
+          test -s release-assets/rmfy-case-reader-iOS.ipa
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/rmfy-case-reader-macOS.zip
+          files: |
+            release-assets/rmfy-case-reader-macOS.zip
+            release-assets/rmfy-case-reader-Windows-Setup.exe
+            release-assets/rmfy-case-reader-Windows-Portable.exe
+            release-assets/rmfy-case-reader-iOS.ipa
           generate_release_notes: true

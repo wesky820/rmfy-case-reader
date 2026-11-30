@@ -2,25 +2,40 @@
 .build/
 .swiftpm/
 *.xcodeproj
+*.xcodeproj/
+ios/*.xcodeproj/
 *.xcworkspace
 xcuserdata/
 DerivedData/
 
-# Build output bundles (distributed via GitHub Releases)
+# Build output bundles & IPA staging (distributed via GitHub Releases)
 dist/
+ios/build/
+ios/build-sim/
+Payload/
+*.ipa
 
-# macOS system files
+# Windows / Electron dependencies & generated build artifacts
+windows/node_modules/
+windows/dist/
+windows/out/
+windows/app-web/
+
+# macOS & general system/log files
 .DS_Store
 .AppleDouble
 .LSOverride
 ._*
+*.log
 
 # Local runtime databases & secrets
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
-.env
-.env.*
+.env*
 
-# Keep bundled sanitized seed database
+# Keep bundled sanitized seed database & tracked platform assets
 !Resources/seed_cases.sqlite.gz
+!windows/package-lock.json
+!windows/assets/*
+!ios/Assets.xcassets/**

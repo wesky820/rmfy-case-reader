@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人民法院案例库阅读器</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app-shell">
+    <!-- 左栏：案例库多维检索与分类导航 -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M3 10l9-6 9 6M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 18h18M2 21h20" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="sidebar-title">人民法院案例库</span>
+        <span id="total-docs-pill" class="count-pill">0 篇</span>
+        <button id="btn-import-menu" class="icon-btn" title="导入案例库或法律文书">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="search-box-wrap">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+          </svg>
+          <input id="case-search-input" type="text" placeholder="搜案例：要旨 / 案由罪名 / 法条 / 关键词…" autocomplete="off">
+          <button id="btn-clear-search" class="clear-btn hidden" title="清空检索">×</button>
+        </div>
+      </div>
+
+      <div id="category-chips" class="cat-chips-bar"></div>
+
+      <div class="filter-subbar">
+        <select id="scope-select" class="mini-select" title="检索字段范围">
+          <option value="all">全部字段</option>
+          <option value="holding">裁判要旨</option>
+          <option value="causeAndKeywords">罪名·案由·关键词</option>
+          <option value="statute">关联法条</option>
+          <option value="titleAndMeta">标题·案号·法院</option>
+        </select>
+
+        <select id="subcat-select" class="mini-select" title="按具体案由或罪名筛选">
+          <option value="">案由/罪名</option>
+        </select>
+
+        <span id="hit-count-label" class="hit-count-label"></span>
+
+        <select id="sort-select" class="mini-select" style="max-width: 78px;" title="列表排序方式">
+          <option value="relevance">默认排序</option>
+          <option value="entryDateDesc">最新入库</option>
+          <option value="judgeDateDesc">最新裁判</option>
+        </select>
+      </div>
+
+      <div id="case-list"></div>
+
+      <div id="import-progress-bar" class="sidebar-footer hidden">
+        <span id="import-progress-text">正在处理…</span>
+      </div>
+    </aside>
+
+    <!-- 中栏：顶部工具栏 + 判例汇编纸面 + 双栏同案对照 -->
+    <main id="center-pane">
+      <header id="toolbar">
+        <button id="btn-toggle-sidebar" class="icon-btn active" title="显示/隐藏左侧案例库栏 (Ctrl+B)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>
+          </svg>
+        </button>
+
+        <div class="toolbar-doc-info">
+          <div id="toolbar-title" class="toolbar-doc-title">人民法院案例库阅读器</div>
+          <div id="toolbar-subtitle" class="toolbar-doc-sub">正在加载本地案例库…</div>
+        </div>
+
+        <button id="btn-find" class="icon-btn" title="在当前案例内查找 (Ctrl+F)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <button id="btn-typography" class="icon-btn" title="纸面主题与中文排版设置" style="font-weight:700;font-size:12.5px;">Aa</button>
+
+        <div id="source-toggle" class="segmented disabled" title="切换精排正文 / 官方样张 PDF">
+          <button data-mode="html" class="active">精排</button>
+          <button data-mode="pdf">样张</button>
+        </div>
+
+        <button id="btn-compare" class="icon-btn" title="并排对照同案由案例 (Ctrl+\)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>
+          </svg>
+        </button>
+
+        <span class="toolbar-sep"></span>
+
+        <button id="btn-toggle-inspector" class="icon-btn active" title="显示/隐藏右侧导读检查器 (Ctrl+Alt+I)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>
+          </svg>
+        </button>
+
+        <button id="btn-more-menu" class="icon-btn" title="更多操作与设置">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>
+          </svg>
+        </button>
+      </header>
+
+      <div id="workspace-body">
+        <div id="reader-container">
+          <!-- 文内精确查找条 -->
+          <div id="find-bar" class="hidden">
+            <input id="find-input" type="text" placeholder="文内查找…" autocomplete="off">
+            <span id="find-count">0/0</span>
+            <button id="btn-find-prev" class="icon-btn" style="width:22px;height:22px;" title="上一个 (Shift+Enter)">▲</button>
+            <button id="btn-find-next" class="icon-btn" style="width:22px;height:22px;" title="下一个 (Enter)">▼</button>
+            <button id="btn-find-close" class="icon-btn" style="width:22px;height:22px;" title="关闭 (Esc)">×</button>
+          </div>
+
+          <!-- 原封不动挂载 ../Web/reader.html -->
+          <iframe id="reader-frame" name="main" title="案例精排阅读器"></iframe>
+          <iframe id="pdf-frame" class="hidden" title="官方样张 PDF"></iframe>
+        </div>
+
+        <!-- 双栏同案对照窗格 -->
+        <section id="compare-pane" class="hidden">
+          <div class="compare-header">
+            <div class="compare-title-wrap">
+              <div id="compare-doc-title" class="compare-title">选择对照案例</div>
+            </div>
+            <button id="btn-pick-compare" class="mini-action-btn">更换案例</button>
+            <button id="btn-link-scroll" class="icon-btn active" title="同步联动滚动">🔗</button>
+            <button id="btn-close-compare" class="icon-btn" title="关闭对照阅读">×</button>
+          </div>
+          <iframe id="compare-frame" name="compare" title="对照案例阅读器"></iframe>
+        </section>
+      </div>
+    </main>
+
+    <!-- 右栏：导读 · 批注 · AI 研读 -->
+    <aside id="inspector">
+      <div class="inspector-tabs">
+        <div class="segmented" id="inspector-tab-btns">
+          <button data-tab="guide" class="active">导读</button>
+          <button data-tab="notes">批注</button>
+          <button data-tab="ai">AI 研读</button>
+        </div>
+      </div>
+
+      <!-- Tab 1: 导读 -->
+      <div id="guide-tab-view" class="inspector-body"></div>
+
+      <!-- Tab 2: 批注 -->
+      <div id="notes-tab-view" class="hidden" style="display:flex;flex-direction:column;height:calc(100% - 47px);">
+        <div id="notes-list" class="inspector-body" style="flex:1;"></div>
+        <div class="sidebar-footer" style="justify-content:space-between;">
+          <span id="notes-count-label">共 0 条批注</span>
+          <button id="btn-export-notes" class="mini-action-btn">导出 Markdown 笔记</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: AI 研读 -->
+      <div id="ai-tab-view" class="hidden" style="height:calc(100% - 47px);">
+        <div class="ai-topbar">
+          <span id="ai-ready-dot" class="status-dot"></span>
+          <select id="ai-quick-provider" class="mini-select" style="max-width:128px;" title="快速切换 AI 服务商"></select>
+          <span id="ai-model-badge" style="font-size:10.5px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;"></span>
+          <button id="btn-ai-clear" class="icon-btn" style="width:22px;height:22px;" title="清空对话">🗑</button>
+          <button id="btn-ai-settings" class="icon-btn" style="width:22px;height:22px;" title="配置 AI 接口与模型">⚙</button>
+        </div>
+
+        <div id="ai-messages"></div>
+
+        <div class="ai-input-bar">
+          <textarea id="ai-input" rows="2" placeholder="围绕当前案例原文提问（Enter 发送，Shift+Enter 换行）…"></textarea>
+          <button id="btn-ai-send" class="primary-btn">提问</button>
+          <button id="btn-ai-stop" class="primary-btn hidden" style="background:var(--danger);color:#fff;">停止</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 纸面与中文排版设置 Popover -->
+  <div id="typography-popover" class="popover hidden">
+    <div class="pop-section-label">外观主题</div>
+    <div class="theme-grid" id="theme-btns">
+      <button class="theme-btn" data-theme="system">跟随系统</button>
+      <button class="theme-btn" data-theme="light">素白</button>
+      <button class="theme-btn" data-theme="sepia">暖米</button>
+      <button class="theme-btn" data-theme="dark">夜读</button>
+    </div>
+
+    <div class="pop-section-label">正文字体（Windows / macOS 双栈适配）</div>
+    <div class="font-grid" id="font-btns">
+      <button class="font-btn" data-font="songti">宋体</button>
+      <button class="font-btn" data-font="pingfang">雅黑/苹方</button>
+      <button class="font-btn" data-font="kaiti">楷体</button>
+      <button class="font-btn" data-font="fangsong">仿宋</button>
+      <button class="font-btn" data-font="heiti">黑体</button>
+    </div>
+
+    <div class="slider-row">
+      <label>字号</label>
+      <input id="slider-size" type="range" min="13" max="28" step="1">
+      <span id="val-size">17</span>
+    </div>
+    <div class="slider-row">
+      <label>行距</label>
+      <input id="slider-leading" type="range" min="1.5" max="2.5" step="0.05">
+      <span id="val-leading">1.92</span>
+    </div>
+    <div class="slider-row">
+      <label>版幅</label>
+      <input id="slider-width" type="range" min="28" max="52" step="1">
+      <span id="val-width">38</span>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:9px 0;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;">
+        <input id="chk-numbers" type="checkbox"> 显示左侧段落序号 (¶)
+      </label>
+      <div class="segmented" id="indent-btns">
+        <button data-indent="0">不缩进</button>
+        <button data-indent="2">2 字</button>
+        <button data-indent="4">4 字</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+      <button id="btn-reset-typography" class="secondary-btn" style="padding:3px 9px;font-size:11px;">恢复默认</button>
+    </div>
+  </div>
+
+  <!-- 对照案例选择 Popover -->
+  <div id="compare-picker-popover" class="popover hidden">
+    <div class="search-box">
+      <input id="compare-search-input" type="text" placeholder="搜索对照案例标题 / 案由 / 案号…" autocomplete="off">
+    </div>
+    <div id="compare-picker-list"></div>
+  </div>
+
+  <!-- 通用下拉/右键菜单 -->
+  <div id="context-menu" class="dropdown-menu hidden"></div>
+
+  <!-- 批注撰写与编辑弹窗 -->
+  <div id="note-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="width:460px;">
+      <div class="modal-header">
+        <span id="note-modal-title" class="modal-title">添加批注</span>
+        <button id="btn-close-note-modal" class="icon-btn">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="note-quote-preview" style="padding:9px;border-radius:6px;background:var(--bg-soft);font-size:11.5px;color:var(--text-secondary);margin-bottom:10px;max-height:90px;overflow-y:auto;"></div>
+        <textarea id="note-textarea" class="form-input" style="width:100%;height:110px;resize:vertical;" placeholder="输入研读批注（将同步显示在纸面右侧对齐边注栏）…"></textarea>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+          <span style="font-size:11.5px;color:var(--text-secondary);">标记颜色</span>
+          <div id="note-color-swatches" style="display:flex;gap:7px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-note" class="secondary-btn">取消</button>
+        <button id="btn-save-note" class="primary-btn">保存批注</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗（AI 10 大预设 / 北大法宝 MCP / 系统托盘热键 / 本地库） -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="width:620px;">
+      <div class="modal-header">
+        <span class="modal-title">偏好设置</span>
+        <button id="btn-close-settings" class="icon-btn">×</button>
+      </div>
+      <div class="modal-body">
+        <!-- 1. AI 设置 -->
+        <div class="group-box">
+          <div class="group-box-title">AI 案例研读（支持 10 大服务商、第三方中转与免 Key 本地 Ollama）</div>
+          <div class="form-row">
+            <label>服务商预设</label>
+            <select id="set-ai-preset" class="form-input"></select>
+          </div>
+          <div class="form-row">
+            <label>API 地址</label>
+            <input id="set-ai-baseurl" type="text" class="form-input mono">
+            <button id="btn-ai-default-url" class="secondary-btn" style="padding:5px 8px;font-size:11px;">默认</button>
+          </div>
+          <div class="form-row">
+            <label>API Key</label>
+            <input id="set-ai-key" type="password" class="form-input mono" autocomplete="off">
+          </div>
+          <div class="form-row">
+            <label>模型名称</label>
+            <input id="set-ai-model" type="text" class="form-input mono">
+            <select id="set-ai-model-pick" class="mini-select" style="max-width:110px;">
+              <option value="">选推荐模型</option>
+            </select>
+            <button id="btn-ai-fetch-models" class="secondary-btn" style="padding:5px 8px;font-size:11px;">拉取列表</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+            <button id="btn-ai-test" class="secondary-btn" style="padding:4px 10px;font-size:11.5px;">测试连接</button>
+            <span id="set-ai-status" style="font-size:11px;color:var(--text-tertiary);">密钥通过系统安全凭据库（Windows DPAPI / Keychain）本机加密存储。</span>
+          </div>
+        </div>
+
+        <!-- 2. 北大法宝 MCP -->
+        <div class="group-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div class="group-box-title" style="margin:0;">北大法宝 MCP（可选扩展：全文检索 · 案号核验 · 法条即看）</div>
+            <button id="btn-pku-check" class="secondary-btn" style="padding:3.5px 9px;font-size:11px;">检测服务状态</button>
+          </div>
+          <div id="set-pku-status" style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;">未配置时默认静默，不影响本地案例库全部功能。</div>
+          <div class="form-row">
+            <label>Bearer 凭证</label>
+            <input id="set-pku-token" type="password" class="form-input mono" placeholder="在 mcp.pkulaw.com 获取的 Authorization Token（选填）" autocomplete="off">
+          </div>
+          <div class="form-row">
+            <label>全文/聚合</label>
+            <input id="set-pku-agg" type="text" class="form-input mono">
+          </div>
+          <details style="margin-top:6px;font-size:11.5px;color:var(--text-secondary);">
+            <summary style="cursor:pointer;">展开子服务网关配置（案例结构段 · 语义全文 · 法条原文）</summary>
+            <div style="margin-top:8px;">
+              <div class="form-row"><label>案例结构</label><input id="set-pku-case" type="text" class="form-input mono"></div>
+              <div class="form-row"><label>语义全文</label><input id="set-pku-sem" type="text" class="form-input mono"></div>
+              <div class="form-row"><label>法条原文</label><input id="set-pku-law" type="text" class="form-input mono"></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- 3. 系统托盘与全局快捷键 -->
+        <div class="group-box">
+          <div class="group-box-title">系统托盘常驻与跨应用全局速查</div>
+          <label style="display:flex;align-items:center;gap:7px;margin-bottom:7px;font-size:12px;cursor:pointer;">
+            <input id="set-tray-enable" type="checkbox"> 在系统托盘（通知区域）显示常驻图标
+          </label>
+          <label style="display:flex;align-items:center;gap:7px;margin-bottom:9px;font-size:12px;cursor:pointer;">
+            <input id="set-tray-close" type="checkbox"> 关闭主窗口时最小化到系统托盘（随时秒开）
+          </label>
+          <div class="form-row" style="margin-bottom:0;">
+            <label style="width:110px;">全局速查快捷键</label>
+            <select id="set-tray-shortcut" class="form-input">
+              <option value="Alt+CommandOrControl+K">Alt + Ctrl/Cmd + K（推荐）</option>
+              <option value="Control+Alt+Space">Ctrl + Alt + Space</option>
+              <option value="CommandOrControl+Shift+Y">Ctrl/Cmd + Shift + Y</option>
+              <option value="none">关闭全局快捷键</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4. 本地案例库 -->
+        <div class="group-box" style="margin-bottom:0;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span id="set-lib-count" style="font-size:12px;">当前已入库案例：0 篇</span>
+            <div style="display:flex;gap:7px;">
+              <button id="btn-set-sync-folder" class="secondary-btn" style="padding:4px 9px;font-size:11.5px;">导入 / 同步案例库目录…</button>
+              <button id="btn-set-open-datadir" class="secondary-btn" style="padding:4px 9px;font-size:11.5px;">打开数据目录</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-settings" class="secondary-btn">取消</button>
+        <button id="btn-save-settings" class="primary-btn">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 北大法宝 MCP 全文检索与精读工作台弹窗 (Ctrl+Shift+P) -->
+  <div id="pku-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">北大法宝 MCP 全文检索与精读</span>
+        <div class="search-box" style="flex:1;max-width:460px;">
+          <input id="pku-search-input" type="text" placeholder="输入案号（如 (2021)最高法知民终824号）或争议焦点关键词…" autocomplete="off">
+        </div>
+        <button id="btn-pku-search" class="primary-btn">检索全文</button>
+        <button id="btn-close-pku" class="secondary-btn">关闭</button>
+      </div>
+      <div id="pku-modal-content" class="pku-split"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <div id="drop-overlay" class="hidden">松开鼠标导入法律文书或案例库目录</div>
+
+  <script src="app.js"></script>
+</body>
+</html>

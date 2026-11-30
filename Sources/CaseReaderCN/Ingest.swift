@@ -1,6 +1,7 @@
 import Foundation
 import PDFKit
 import CryptoKit
+import zlib
 
 // MARK: - 文书解析：把各种格式的文件变成「段落序列」
 
@@ -17,7 +18,9 @@ enum IngestError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unsupported(let ext): return "暂不支持的格式：.\(ext)（支持 PDF / DOCX / DOC / TXT / MD / RTF）"
+        case .unsupported(let ext):
+            if ext.count > 12 || ext.contains(" ") { return ext }
+            return "暂不支持的格式：.\(ext)（支持 PDF / DOCX / TXT / MD）"
         case .empty(let name): return "《\(name)》没有抽取到正文，可能是扫描件（图片型 PDF），需要 OCR。"
         case .unreadable(let name, let msg): return "《\(name)》读取失败：\(msg)"
         }
@@ -222,28 +225,30 @@ enum Ingest {
     }
 
     private static func extractDOCX(_ url: URL) throws -> String {
-        // 用系统 unzip 取出 document.xml，自行解析段落，避免 textutil 对中文排版的破坏
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        p.arguments = ["-p", url.path, "word/document.xml"]
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = Pipe()
-        try p.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        guard p.terminationStatus == 0, !data.isEmpty else {
-            // 退路：用 textutil
-            return try extractPlainViaTextutil(url)
+        // 直接从 DOCX (ZIP) 归档提取 word/document.xml 并走自定义段落解析，跨平台支持 macOS 与 iOS
+        if let xmlData = DocxArchive.extractEntry(from: url, entryPath: "word/document.xml"), !xmlData.isEmpty {
+            let parsed = DocxXML.text(from: xmlData)
+            if !parsed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return parsed
+            }
         }
-        return DocxXML.text(from: data)
+        #if os(macOS)
+        return try extractPlainViaTextutil(url)
+        #else
+        throw IngestError.unreadable(url.lastPathComponent, "无法解析 DOCX 文档内容")
+        #endif
     }
 
     private static func extractDOC(_ url: URL) throws -> String {
-        try extractPlainViaTextutil(url)
+        #if os(macOS)
+        return try extractPlainViaTextutil(url)
+        #else
+        throw IngestError.unsupported("iOS 暂不支持旧版 .doc/.rtf，请使用 PDF / DOCX / TXT / MD")
+        #endif
     }
 
     private static func extractPlainViaTextutil(_ url: URL) throws -> String {
+        #if os(macOS)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/textutil")
         p.arguments = ["-convert", "txt", "-stdout", url.path]
@@ -257,6 +262,9 @@ enum Ingest {
             throw IngestError.unreadable(url.lastPathComponent, "textutil 转换失败")
         }
         return s
+        #else
+        throw IngestError.unsupported("iOS 暂不支持旧版 .doc/.rtf，请使用 PDF / DOCX / TXT / MD")
+        #endif
     }
 
     private static func fingerprint(_ s: String) -> String {
@@ -270,7 +278,124 @@ enum Ingest {
     }
 }
 
-// MARK: - docx 的 XML 文本抽取
+// MARK: - docx 的 ZIP 解包与 XML 文本抽取（纯 Swift + zlib，无外部进程依赖）
+
+enum DocxArchive {
+    static func extractEntry(from url: URL, entryPath: String) -> Data? {
+        guard let archive = try? Data(contentsOf: url), archive.count >= 22 else { return nil }
+        return archive.withUnsafeBytes { (buf: UnsafeRawBufferPointer) -> Data? in
+            func u16(_ off: Int) -> UInt16 {
+                UInt16(buf[off]) | (UInt16(buf[off + 1]) << 8)
+            }
+            func u32(_ off: Int) -> UInt32 {
+                UInt32(buf[off])
+                    | (UInt32(buf[off + 1]) << 8)
+                    | (UInt32(buf[off + 2]) << 16)
+                    | (UInt32(buf[off + 3]) << 24)
+            }
+
+            let minSearch = max(0, buf.count - 65_558)
+            var eocdOffset: Int?
+            var cursor = buf.count - 22
+            while cursor >= minSearch {
+                if buf[cursor] == 0x50 && buf[cursor + 1] == 0x4b && buf[cursor + 2] == 0x05 && buf[cursor + 3] == 0x06 {
+                    eocdOffset = cursor
+                    break
+                }
+                cursor -= 1
+            }
+            guard let eocd = eocdOffset else { return nil }
+
+            let totalEntries = Int(u16(eocd + 10))
+            let cdOffset = Int(u32(eocd + 16))
+            guard cdOffset >= 0 && cdOffset < buf.count else { return nil }
+
+            var pos = cdOffset
+            for _ in 0..<totalEntries {
+                guard pos + 46 <= buf.count else { break }
+                guard buf[pos] == 0x50 && buf[pos + 1] == 0x4b && buf[pos + 2] == 0x01 && buf[pos + 3] == 0x02 else {
+                    break
+                }
+                let method = u16(pos + 10)
+                let compSize = Int(u32(pos + 20))
+                let uncompSize = Int(u32(pos + 24))
+                let nameLen = Int(u16(pos + 28))
+                let extraLen = Int(u16(pos + 30))
+                let commentLen = Int(u16(pos + 32))
+                let localHeaderOffset = Int(u32(pos + 42))
+
+                let nameStart = pos + 46
+                let nextPos = nameStart + nameLen + extraLen + commentLen
+                guard nameStart + nameLen <= buf.count else { break }
+
+                let nameData = archive.subdata(in: nameStart..<(nameStart + nameLen))
+                if let name = String(data: nameData, encoding: .utf8), name == entryPath {
+                    guard localHeaderOffset >= 0, localHeaderOffset + 30 <= buf.count,
+                          buf[localHeaderOffset] == 0x50,
+                          buf[localHeaderOffset + 1] == 0x4b,
+                          buf[localHeaderOffset + 2] == 0x03,
+                          buf[localHeaderOffset + 3] == 0x04 else { return nil }
+                    let lNameLen = Int(u16(localHeaderOffset + 26))
+                    let lExtraLen = Int(u16(localHeaderOffset + 28))
+                    let dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen
+                    guard compSize >= 0, dataStart >= 0, dataStart + compSize <= archive.count else { return nil }
+                    let compressedSlice = archive.subdata(in: dataStart..<(dataStart + compSize))
+                    if method == 0 {
+                        return compressedSlice
+                    } else if method == 8 {
+                        return inflateRawDeflate(compressedSlice, uncompressedHint: uncompSize)
+                    } else {
+                        return nil
+                    }
+                }
+                pos = nextPos
+            }
+            return nil
+        }
+    }
+
+    private static func inflateRawDeflate(_ compressed: Data, uncompressedHint: Int) -> Data? {
+        guard !compressed.isEmpty else { return Data() }
+        return compressed.withUnsafeBytes { (rawIn: UnsafeRawBufferPointer) -> Data? in
+            guard let inBase = rawIn.bindMemory(to: Bytef.self).baseAddress else { return nil }
+            var stream = z_stream()
+            stream.next_in = UnsafeMutablePointer<Bytef>(mutating: inBase)
+            stream.avail_in = uInt(compressed.count)
+
+            let initCode = inflateInit2_(&stream, -MAX_WBITS, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size))
+            guard initCode == Z_OK else { return nil }
+            defer { _ = inflateEnd(&stream) }
+
+            var out = Data()
+            if uncompressedHint > 0 && uncompressedHint < 64 * 1024 * 1024 {
+                out.reserveCapacity(uncompressedHint)
+            }
+
+            let chunkSize = 65_536
+            var chunk = [UInt8](repeating: 0, count: chunkSize)
+            var status: Int32 = Z_OK
+
+            repeat {
+                let produced: Int = chunk.withUnsafeMutableBytes { rawOut in
+                    guard let outPtr = rawOut.bindMemory(to: Bytef.self).baseAddress else {
+                        status = Z_MEM_ERROR
+                        return 0
+                    }
+                    stream.next_out = outPtr
+                    stream.avail_out = uInt(chunkSize)
+                    status = inflate(&stream, Z_NO_FLUSH)
+                    return chunkSize - Int(stream.avail_out)
+                }
+                if produced > 0 {
+                    out.append(chunk, count: produced)
+                }
+            } while status == Z_OK
+
+            guard status == Z_STREAM_END else { return nil }
+            return out
+        }
+    }
+}
 
 enum DocxXML {
     static func text(from data: Data) -> String {

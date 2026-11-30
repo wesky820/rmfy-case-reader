@@ -1,5 +1,7 @@
 import Foundation
+import Combine
 import SQLite3
+import zlib
 
 extension Notification.Name {
     static let caseReaderAnnotationsChanged = Notification.Name("CaseReaderAnnotationsChanged")
@@ -148,44 +150,98 @@ final class Library: ObservableObject {
         }
     }
 
-    /// 首次启动时若本机尚无数据库，自动解压内置的 5,652 篇人民法院案例库种子库（seed_cases.sqlite.gz）
+    /// 首次启动时若本机尚无数据库，自动流式解压内置的 5,652 篇人民法院案例库种子库（seed_cases.sqlite.gz）
     private func installBundledSeedDatabaseIfNeeded(to destination: URL) {
         let fm = FileManager.default
+        var candidates: [URL?] = [
+            Bundle.main.resourceURL?.appendingPathComponent("seed_cases.sqlite.gz"),
+            URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/seed_cases.sqlite.gz"),
+        ]
+        #if os(macOS)
         let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let candidates: [URL?] = [
-            Bundle.main.resourceURL?.appendingPathComponent("seed_cases.sqlite.gz"),
-            repoRoot.appendingPathComponent("Resources/seed_cases.sqlite.gz"),
-            URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/seed_cases.sqlite.gz"),
-        ]
+        candidates.insert(repoRoot.appendingPathComponent("Resources/seed_cases.sqlite.gz"), at: 1)
+        #endif
         guard let seedGZ = candidates.compactMap({ $0 }).first(where: { fm.fileExists(atPath: $0.path) }) else {
             return
         }
+        do {
+            try Self.gunzipFile(from: seedGZ, to: destination)
+        } catch {
+            NSLog("[CaseReader] 种子数据库解压失败：\(error.localizedDescription)")
+        }
+    }
 
-        let tmpURL = destination.deletingLastPathComponent().appendingPathComponent("library.sqlite.tmp")
+    /// 使用 Darwin 内置 zlib 流式解压 .gz 文件（64KB 分块，跨平台兼容 macOS 与 iOS）
+    static func gunzipFile(from sourceURL: URL, to destinationURL: URL) throws {
+        let fm = FileManager.default
+        let tmpURL = destinationURL.deletingLastPathComponent()
+            .appendingPathComponent(destinationURL.lastPathComponent + ".tmp")
         try? fm.removeItem(at: tmpURL)
         fm.createFile(atPath: tmpURL.path, contents: nil)
-        guard let outHandle = try? FileHandle(forWritingTo: tmpURL) else { return }
 
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/gunzip")
-        proc.arguments = ["-c", seedGZ.path]
-        proc.standardOutput = outHandle
-        do {
-            try proc.run()
-            proc.waitUntilExit()
-            try? outHandle.close()
-            if proc.terminationStatus == 0 {
-                try? fm.moveItem(at: tmpURL, to: destination)
-            } else {
-                try? fm.removeItem(at: tmpURL)
-            }
-        } catch {
-            try? outHandle.close()
+        guard let gz = sourceURL.path.withCString({ ptr in gzopen(ptr, "rb") }) else {
             try? fm.removeItem(at: tmpURL)
+            throw NSError(domain: "CaseReaderGzip", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "无法打开压缩文件 \(sourceURL.lastPathComponent)"])
         }
+
+        let outHandle: FileHandle
+        do {
+            outHandle = try FileHandle(forWritingTo: tmpURL)
+        } catch {
+            _ = gzclose(gz)
+            try? fm.removeItem(at: tmpURL)
+            throw error
+        }
+
+        let chunkSize = 65_536
+        var buffer = [UInt8](repeating: 0, count: chunkSize)
+        var readFailed = false
+        var writeError: Error?
+        var totalWritten = 0
+
+        while true {
+            let bytesRead: Int32 = buffer.withUnsafeMutableBytes { rawBuf in
+                guard let base = rawBuf.baseAddress else { return -1 }
+                return gzread(gz, base, uInt(chunkSize))
+            }
+            if bytesRead > 0 {
+                let chunk = Data(bytes: buffer, count: Int(bytesRead))
+                do {
+                    try outHandle.write(contentsOf: chunk)
+                    totalWritten += Int(bytesRead)
+                } catch {
+                    writeError = error
+                    break
+                }
+            } else if bytesRead == 0 {
+                break
+            } else {
+                readFailed = true
+                break
+            }
+        }
+
+        let closeCode = gzclose(gz)
+        try? outHandle.close()
+
+        if let writeError {
+            try? fm.removeItem(at: tmpURL)
+            throw writeError
+        }
+        if readFailed || closeCode != Z_OK || totalWritten == 0 {
+            try? fm.removeItem(at: tmpURL)
+            throw NSError(domain: "CaseReaderGzip", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "gzip 流式解压失败 (code=\(closeCode))"])
+        }
+
+        if fm.fileExists(atPath: destinationURL.path) {
+            try? fm.removeItem(at: destinationURL)
+        }
+        try fm.moveItem(at: tmpURL, to: destinationURL)
     }
 
     private func migrate() {

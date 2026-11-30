@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 // MARK: - 北大法宝 MCP 原生客户端（支持全文拉取、结构化判决正文解析、案号核验与法条即看）
 //

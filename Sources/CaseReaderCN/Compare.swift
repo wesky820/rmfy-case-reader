@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import WebKit
 
 // MARK: - 对照阅读
@@ -11,6 +12,7 @@ final class CompareState: ObservableObject {
     weak var rightWebView: WKWebView?
 }
 
+#if os(macOS)
 struct CompareReaderView: NSViewRepresentable {
     @ObservedObject var app: AppState
     @ObservedObject var compare: CompareState
@@ -31,13 +33,43 @@ struct CompareReaderView: NSViewRepresentable {
         compare.rightWebView = wv
         context.coordinator.webView = wv
 
-        let index = ReaderWebView.webDir.appendingPathComponent("reader.html")
-        wv.loadFileURL(index, allowingReadAccessTo: ReaderWebView.webDir)
+        let index = ReaderWebAssets.webDir.appendingPathComponent("reader.html")
+        wv.loadFileURL(index, allowingReadAccessTo: ReaderWebAssets.webDir)
         return wv
     }
 
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
+#elseif os(iOS)
+struct CompareReaderView: UIViewRepresentable {
+    @ObservedObject var app: AppState
+    @ObservedObject var compare: CompareState
+
+    func makeCoordinator() -> CompareCoordinator {
+        CompareCoordinator(app: app, compare: compare)
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let cfg = WKWebViewConfiguration()
+        cfg.userContentController.add(context.coordinator, name: "bridge")
+        cfg.defaultWebpagePreferences.allowsContentJavaScript = true
+
+        let wv = WKWebView(frame: .zero, configuration: cfg)
+        wv.isOpaque = false
+        wv.backgroundColor = .clear
+        wv.scrollView.backgroundColor = .clear
+        wv.navigationDelegate = context.coordinator
+        compare.rightWebView = wv
+        context.coordinator.webView = wv
+
+        let index = ReaderWebAssets.webDir.appendingPathComponent("reader.html")
+        wv.loadFileURL(index, allowingReadAccessTo: ReaderWebAssets.webDir)
+        return wv
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
+#endif
 
 final class CompareCoordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     unowned var app: AppState

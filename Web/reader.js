@@ -452,11 +452,17 @@
   function positionCiteCard(anchorEl, card) {
     const r = anchorEl.getBoundingClientRect();
     card.classList.add("show");
+    const vw = document.documentElement.clientWidth || window.innerWidth;
     const cw = card.offsetWidth;
+    const ch = card.offsetHeight;
     let left = r.left + window.scrollX + r.width / 2 - cw / 2;
-    left = Math.max(12, Math.min(left, window.innerWidth - cw - 16));
+    left = Math.max(12, Math.min(left, vw - cw - 12));
     card.style.left = left + "px";
-    card.style.top = r.bottom + window.scrollY + 10 + "px";
+    if (r.bottom + ch + 16 > window.innerHeight && r.top > ch + 20) {
+      card.style.top = Math.max(window.scrollY + 10, r.top + window.scrollY - ch - 10) + "px";
+    } else {
+      card.style.top = r.bottom + window.scrollY + 10 + "px";
+    }
   }
 
   // Swift 端返回北大法宝案号核查结果
@@ -570,7 +576,7 @@
   // ---------- 划词浮条 ----------
   const selbar = () => document.getElementById("selbar");
 
-  document.addEventListener("selectionchange", function () {
+  function syncSelectionBar() {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed) {
       hideSelBarSoon();
@@ -578,14 +584,22 @@
     }
     const text = sel.toString().trim();
     if (text.length < 1) { hideSelBarSoon(); return; }
+    if (!sel.rangeCount) return;
     const range = sel.getRangeAt(0);
     let node = range.startContainer;
     if (node.nodeType === 3) node = node.parentNode;
-    const para = node.closest ? node.closest("p.para") : null;
+    const para = node && node.closest ? node.closest("p.para") : null;
     if (!para) return;
+    if (selTimer) clearTimeout(selTimer);
     state.lastSelection = { paraIdx: idx(para), text: text, para: para, range: range.cloneRange() };
     showSelBar(range);
-  });
+  }
+
+  document.addEventListener("selectionchange", syncSelectionBar);
+  document.addEventListener("touchend", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#selbar")) return;
+    setTimeout(syncSelectionBar, 60);
+  }, { passive: true });
 
   let selTimer = null;
   function hideSelBarSoon() {
@@ -596,7 +610,7 @@
         state.lastSelection = null;
         selbar().classList.remove("show");
       }
-    }, 120);
+    }, 160);
   }
 
   function showSelBar(range) {
@@ -604,12 +618,21 @@
     if (!bar.dataset.ready) buildSelBar();
     const r = range.getBoundingClientRect();
     if (!r || (!r.width && !r.height)) return;
+    bar.classList.remove("below");
     bar.classList.add("show");
+    const vw = document.documentElement.clientWidth || window.innerWidth;
     const half = bar.offsetWidth / 2;
+    const barHeight = bar.offsetHeight || 38;
     let left = r.left + window.scrollX + r.width / 2;
-    left = Math.max(half + 12, Math.min(left, window.innerWidth - half - 12));
+    left = Math.max(half + 10, Math.min(left, vw - half - 10));
     bar.style.left = left + "px";
-    bar.style.top = r.top + window.scrollY - 10 + "px";
+
+    if (r.top < barHeight + 44) {
+      bar.classList.add("below");
+      bar.style.top = (r.bottom + window.scrollY + 12) + "px";
+    } else {
+      bar.style.top = Math.max(window.scrollY + barHeight + 8, r.top + window.scrollY - 10) + "px";
+    }
   }
 
   function buildSelBar() {
@@ -628,6 +651,9 @@
       '<button data-act="ai">问 AI</button>';
 
     bar.addEventListener("mousedown", function (e) { e.preventDefault(); }, true);
+    bar.addEventListener("touchstart", function () {
+      if (selTimer) clearTimeout(selTimer);
+    }, { passive: true, capture: true });
 
     bar.querySelectorAll("button").forEach(function (b) {
       b.addEventListener("click", function (e) {
@@ -798,6 +824,11 @@
       margin.appendChild(card);
       return { card: card, para: para };
     });
+
+    if (window.innerWidth <= 768) {
+      entries.forEach(function (item) { item.card.style.top = ""; });
+      return;
+    }
 
     const marginRect = margin.getBoundingClientRect();
     const positioned = entries.map(function (item) {

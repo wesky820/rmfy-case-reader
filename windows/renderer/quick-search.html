@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人民法院案例库速查</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body {
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+    }
+    .qs-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 15px 10px;
+      -webkit-app-region: drag;
+    }
+    .qs-top input, .qs-top button {
+      -webkit-app-region: no-drag;
+    }
+    .qs-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 14.5px;
+      font-weight: 500;
+    }
+    .qs-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-tertiary);
+      background: var(--bg-soft);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .qs-cats {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 14px 9px;
+      border-bottom: 1px solid var(--border);
+    }
+    .qs-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+    }
+    .qs-list {
+      width: 292px;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: var(--bg-sidebar);
+    }
+    .qs-preview {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+    }
+    .qs-preview-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      user-select: text;
+    }
+    .qs-holding-box {
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-radius: 7px;
+      border-left: 3px solid var(--accent);
+      background: var(--bg-sidebar);
+      font-family: var(--font-serif-cn);
+      font-size: 13px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+    }
+    .qs-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-toolbar);
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+  </style>
+</head>
+<body>
+  <div class="qs-top">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2">
+      <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+    </svg>
+    <input id="qs-input" class="qs-input" type="text" placeholder="速查 5,652 篇入库案例：要旨 / 罪名案由 / 法条（如 民法典第465条）或案号…" autocomplete="off">
+    <button id="qs-clear" class="clear-btn hidden">×</button>
+    <span id="qs-shortcut" class="qs-badge">Alt+Ctrl+K</span>
+  </div>
+
+  <div class="qs-cats" id="qs-cats"></div>
+
+  <div class="qs-body" id="qs-body">
+    <div class="qs-list" id="qs-list"></div>
+    <div class="qs-preview" id="qs-preview"></div>
+  </div>
+
+  <div class="qs-foot">
+    <div style="display:flex;gap:10px;">
+      <button id="qs-open-main" class="secondary-btn" style="padding:3px 9px;font-size:11px;">打开主阅读器</button>
+    </div>
+    <span>↑↓ 选择案例 · Enter 回车直达精读 · Esc 收起</span>
+    <button id="qs-quit" class="icon-btn" style="width:22px;height:22px;" title="退出应用">⏻</button>
+  </div>
+
+  <script src="quick-search.js"></script>
+</body>
+</html>

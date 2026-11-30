@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import AppKit
 import Carbon
@@ -864,3 +865,4 @@ private struct QuickCasePreviewPane: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+#endif

@@ -158,11 +158,6 @@ html[data-theme="dark"] ::selection { background: rgba(109, 168, 242, 0.28); }
   display: none;
 }
 
-@media (max-width: 560px) {
-  #margin { display: none; }
-  #sheet { padding: 34px 30px 72px 38px; }
-}
-
 /* ---------- 判例汇编庄重居中页眉 ---------- */
 .reporter-head {
   text-align: center;
@@ -644,6 +639,7 @@ mark.find-mark.current {
   white-space: nowrap;
 }
 #selbar.show { display: flex; align-items: center; }
+#selbar.below { transform: translate(-50%, 0); }
 #selbar::after {
   content: "";
   position: absolute;
@@ -654,6 +650,10 @@ mark.find-mark.current {
   background: #222428;
   transform: translateX(-50%) rotate(45deg);
   border-radius: 2px;
+}
+#selbar.below::after {
+  bottom: auto;
+  top: -5px;
 }
 #selbar button {
   all: unset;
@@ -685,7 +685,7 @@ mark.find-mark.current {
   z-index: 70;
   display: none;
   width: 392px;
-  max-width: calc(100vw - 28px);
+  max-width: calc(100vw - 24px);
   background: var(--sheet);
   color: var(--text);
   border: 1px solid var(--rule-strong);
@@ -831,6 +831,130 @@ mark.find-mark.current {
 @keyframes hitflash { 0% { background: rgba(255, 196, 64, 0.72); } 100% { background: transparent; } }
 
 p.para.selected { background: var(--accent-soft); border-radius: 3px; }
+
+/* ---------- 移动端与触控自适应（<= 768px，桌面端与 iPad 横屏保持原样） ---------- */
+@media (max-width: 768px) {
+  :root {
+    --gutter: 2.35em;
+  }
+
+  #stage {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 10px 10px 96px;
+  }
+
+  #sheet {
+    flex: none;
+    padding: 26px 18px 56px 36px;
+    min-height: calc(100vh - 24px);
+    border-radius: 8px;
+  }
+
+  html[data-numbers="off"] #sheet {
+    padding-left: 18px;
+  }
+
+  .reporter-head {
+    margin-bottom: 1.6em;
+    padding-bottom: 1.25em;
+  }
+
+  .doc-title {
+    font-size: 1.34em;
+  }
+
+  .jump-btn {
+    padding: 6px 12px;
+    font-size: 12.5px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .kw-chip {
+    padding: 3px 9px;
+    font-size: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .syllabus-box {
+    padding: 14px 16px 13px;
+  }
+
+  #margin {
+    width: 100%;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  #margin:empty {
+    display: none;
+  }
+
+  .note-card {
+    position: static !important;
+    top: auto !important;
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 12.5px;
+  }
+
+  .note-card .nc-btn {
+    font-size: 11.5px;
+    padding: 2px 4px;
+  }
+
+  #selbar {
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+    white-space: normal;
+    padding: 5px 6px;
+    gap: 3px;
+  }
+
+  #selbar button {
+    padding: 7px 10px;
+    font-size: 13px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #selbar .swatch {
+    width: 22px;
+    height: 22px;
+    margin: 0 3px;
+  }
+
+  #citecard {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    padding: 14px;
+  }
+
+  #citecard .cc-row button,
+  #citecard .pku-act-btn {
+    padding: 7px 11px;
+    font-size: 12.5px;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (max-width: 420px) {
+  #stage {
+    padding: 6px 6px 88px;
+  }
+
+  #sheet {
+    padding: 22px 15px 48px 33px;
+  }
+
+  html[data-numbers="off"] #sheet {
+    padding-left: 15px;
+  }
+}
 
 @media print {
   #margin, #selbar, #citecard, #progress, .jump-bar { display: none !important; }

@@ -1,7 +1,77 @@
 import SwiftUI
 import WebKit
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
+// MARK: - 跨平台共用徽章与高亮文本组件
+
+/// 分类语义徽章（彻底取代原本千篇一律的「其他」）
+struct CategoryPillView: View {
+    let category: CaseCategory
+    let label: String
+    var isGuiding: Bool = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(label)
+                .font(.system(size: 10, weight: .semibold))
+                .padding(.horizontal, 5.5)
+                .padding(.vertical, 1.5)
+                .background(category.tintColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 4))
+                .foregroundStyle(category.tintColor)
+
+            if isGuiding {
+                Text("指导")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .padding(.horizontal, 4.5)
+                    .padding(.vertical, 1.5)
+                    .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
+                    .foregroundStyle(Color(red: 0.76, green: 0.46, blue: 0.06))
+            }
+        }
+    }
+}
+
+/// 解析 `【命中词】` 并用醒目高亮渲染
+struct HighlightedSnippetText: View {
+    let raw: String
+    var fontSize: CGFloat = 11.5
+    var weight: Font.Weight = .regular
+    var baseColor: Color = .primary
+
+    var body: some View {
+        buildAttributed()
+            .font(.system(size: fontSize, weight: weight))
+    }
+
+    private func buildAttributed() -> Text {
+        var out = Text("")
+        var rest = raw[...]
+        while let open = rest.range(of: "【") {
+            let prefix = String(rest[..<open.lowerBound])
+            if !prefix.isEmpty {
+                out = out + Text(prefix).foregroundColor(baseColor)
+            }
+            let afterOpen = rest[open.upperBound...]
+            if let close = afterOpen.range(of: "】") {
+                let hit = String(afterOpen[..<close.lowerBound])
+                out = out + Text(hit).foregroundColor(.accentColor).bold()
+                rest = afterOpen[close.upperBound...]
+            } else {
+                out = out + Text(String(rest[open.lowerBound...])).foregroundColor(baseColor)
+                return out
+            }
+        }
+        if !rest.isEmpty {
+            out = out + Text(String(rest)).foregroundColor(baseColor)
+        }
+        return out
+    }
+}
+
+#if os(macOS)
 // MARK: - 主窗口布局（参照 Case Viewer 的三栏原生质感：左案例库检索导航 · 中判例纸面 · 右卡片导读）
 
 struct ContentView: View {
@@ -501,33 +571,6 @@ private struct CategoryFilterChip: View {
     }
 }
 
-/// 分类语义徽章（彻底取代原本千篇一律的「其他」）
-struct CategoryPillView: View {
-    let category: CaseCategory
-    let label: String
-    var isGuiding: Bool = false
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Text(label)
-                .font(.system(size: 10, weight: .semibold))
-                .padding(.horizontal, 5.5)
-                .padding(.vertical, 1.5)
-                .background(category.tintColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 4))
-                .foregroundStyle(category.tintColor)
-
-            if isGuiding {
-                Text("指导")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .padding(.horizontal, 4.5)
-                    .padding(.vertical, 1.5)
-                    .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
-                    .foregroundStyle(Color(red: 0.76, green: 0.46, blue: 0.06))
-            }
-        }
-    }
-}
-
 /// 浏览态案例行
 private struct CaseBrowseCard: View {
     let doc: CaseDoc
@@ -662,43 +705,6 @@ private struct CaseSearchResultCard: View {
             s = s.replacingOccurrences(of: t, with: "【\(t)】")
         }
         return s
-    }
-}
-
-/// 解析 `【命中词】` 并用醒目高亮渲染
-private struct HighlightedSnippetText: View {
-    let raw: String
-    var fontSize: CGFloat = 11.5
-    var weight: Font.Weight = .regular
-    var baseColor: Color = .primary
-
-    var body: some View {
-        buildAttributed()
-            .font(.system(size: fontSize, weight: weight))
-    }
-
-    private func buildAttributed() -> Text {
-        var out = Text("")
-        var rest = raw[...]
-        while let open = rest.range(of: "【") {
-            let prefix = String(rest[..<open.lowerBound])
-            if !prefix.isEmpty {
-                out = out + Text(prefix).foregroundColor(baseColor)
-            }
-            let afterOpen = rest[open.upperBound...]
-            if let close = afterOpen.range(of: "】") {
-                let hit = String(afterOpen[..<close.lowerBound])
-                out = out + Text(hit).foregroundColor(.accentColor).bold()
-                rest = afterOpen[close.upperBound...]
-            } else {
-                out = out + Text(String(rest[open.lowerBound...])).foregroundColor(baseColor)
-                return out
-            }
-        }
-        if !rest.isEmpty {
-            out = out + Text(String(rest)).foregroundColor(baseColor)
-        }
-        return out
     }
 }
 
@@ -2661,19 +2667,7 @@ private struct PKUFullTextReaderPane: View {
 struct ReaderWebView: NSViewRepresentable {
     @ObservedObject var app: AppState
 
-    static var webDir: URL {
-        if let res = Bundle.main.resourceURL {
-            let u = res.appendingPathComponent("Web")
-            if FileManager.default.fileExists(atPath: u.appendingPathComponent("reader.html").path) { return u }
-        }
-        let repoWeb = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appendingPathComponent("Web")
-        if FileManager.default.fileExists(atPath: repoWeb.appendingPathComponent("reader.html").path) { return repoWeb }
-        return URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Web")
-    }
+    static var webDir: URL { ReaderWebAssets.webDir }
 
     func makeCoordinator() -> WebCoordinator { WebCoordinator(app: app) }
 
@@ -2696,6 +2690,27 @@ struct ReaderWebView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: WKWebView, context: Context) {}
+}
+#endif
+
+// MARK: - 跨平台阅读器 Web 资源定位与 JS 桥接协调器
+
+enum ReaderWebAssets {
+    static var webDir: URL {
+        if let res = Bundle.main.resourceURL {
+            let u = res.appendingPathComponent("Web")
+            if FileManager.default.fileExists(atPath: u.appendingPathComponent("reader.html").path) { return u }
+        }
+        #if os(macOS)
+        let repoWeb = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Web")
+        if FileManager.default.fileExists(atPath: repoWeb.appendingPathComponent("reader.html").path) { return repoWeb }
+        #endif
+        return URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Web")
+    }
 }
 
 final class WebCoordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
@@ -2760,6 +2775,7 @@ final class WebCoordinator: NSObject, WKScriptMessageHandler, WKNavigationDelega
             if text.isEmpty {
                 app.panel = .ai
                 app.showPanel = true
+                app.compactInspectorTrigger += 1
             } else {
                 app.askAI("请解释这段内容的法律含义，并结合本案裁判要旨说明其在论证中的作用：「\(text)」",
                           selection: text, paraIdx: paraIdx)
@@ -2768,6 +2784,7 @@ final class WebCoordinator: NSObject, WKScriptMessageHandler, WKNavigationDelega
         case "focusAI":
             app.panel = .ai
             app.showPanel = true
+            app.compactInspectorTrigger += 1
 
         case "searchLibrary":
             if let q = body["query"] as? String, !q.isEmpty {
@@ -2803,7 +2820,7 @@ final class WebCoordinator: NSObject, WKScriptMessageHandler, WKNavigationDelega
                     target = URL(string: "https://www.bing.com/search?q="
                                  + (q.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""))
                 }
-                if let target { NSWorkspace.shared.open(target) }
+                if let target { app.openExternalURL(target) }
             }
 
         case "savePosition":
@@ -2820,6 +2837,7 @@ final class WebCoordinator: NSObject, WKScriptMessageHandler, WKNavigationDelega
                 app.panel = .notes
                 app.showPanel = true
                 app.selectedAnnotation = id
+                app.compactInspectorTrigger += 1
             }
 
         case "editNote":
@@ -2835,7 +2853,7 @@ final class WebCoordinator: NSObject, WKScriptMessageHandler, WKNavigationDelega
 
         case "openURL":
             if let s = body["url"] as? String, let u = URL(string: s) {
-                NSWorkspace.shared.open(u)
+                app.openExternalURL(u)
             }
 
         case "pkulawCaseLookup":
@@ -2901,7 +2919,7 @@ final class WebCoordinator: NSObject, WKScriptMessageHandler, WKNavigationDelega
         if navigationAction.navigationType == .linkActivated,
            let url = navigationAction.request.url,
            url.scheme == "http" || url.scheme == "https" {
-            NSWorkspace.shared.open(url)
+            app.openExternalURL(url)
             decisionHandler(.cancel)
             return
         }

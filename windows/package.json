@@ -1,0 +1,103 @@
+{
+  "name": "rmfy-case-reader",
+  "productName": "人民法院案例库阅读器",
+  "version": "0.4.0",
+  "description": "人民法院案例库与法律裁判文书精读桌面端（Windows / Cross-Platform Electron + SQLite FTS5）",
+  "main": "src/main.js",
+  "license": "MIT",
+  "author": "rmfy-case-reader contributors",
+  "scripts": {
+    "sync-assets": "node scripts/sync-assets.js",
+    "ensure-electron": "node scripts/ensure-electron.js",
+    "icons": "python3 scripts/generate-icons.py",
+    "prepare": "node scripts/sync-assets.js",
+    "prestart": "node scripts/sync-assets.js && node scripts/ensure-electron.js",
+    "start": "electron .",
+    "pretest": "node scripts/sync-assets.js && node scripts/ensure-electron.js",
+    "test": "node --test test/core.test.js test/electron-e2e.test.js",
+    "predist:win": "node scripts/sync-assets.js",
+    "dist:win": "electron-builder --win --x64",
+    "pack:dir": "node scripts/sync-assets.js && electron-builder --dir"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "node-sqlite3-wasm": "^0.8.61",
+    "pdf-parse": "^2.4.5"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.casereader.reader",
+    "productName": "人民法院案例库阅读器",
+    "copyright": "Copyright © 2026 rmfy-case-reader",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/node-sqlite3-wasm/**/*"
+    ],
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "app-web/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../Resources/seed_cases.sqlite.gz",
+        "to": "seed_cases.sqlite.gz"
+      },
+      {
+        "from": "../Web",
+        "to": "Web",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "assets",
+        "to": "assets",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "人民法院案例库阅读器",
+      "artifactName": "rmfy-case-reader-Windows-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "rmfy-case-reader-Windows-Portable-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.reference",
+      "target": [
+        "dir"
+      ]
+    }
+  }
+}

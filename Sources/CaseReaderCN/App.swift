@@ -1,8 +1,13 @@
 import SwiftUI
+import Combine
 import PDFKit
 import WebKit
 import UniformTypeIdentifiers
+#if os(macOS)
 import AppKit
+#elseif os(iOS)
+import UIKit
+#endif
 
 // MARK: - 阅读器排版设置（v2 默认跟随系统外观，彻底消除黑白割裂）
 
@@ -98,6 +103,20 @@ struct NoteDraft: Identifiable {
     var existingID: String?
 }
 
+/// 按需懒导出的案例 Markdown 文件载体（仅在用户点击分享/导出时才生成磁盘文件，零滚动渲染开销）
+struct CaseMarkdownTransferable: Transferable {
+    let docID: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .plainText) { item in
+            let url = try await MainActor.run {
+                try Library.shared.exportMarkdown(docID: item.docID, includeAnnotations: true)
+            }
+            return SentTransferredFile(url)
+        }
+    }
+}
+
 // MARK: - 应用全局状态
 
 @MainActor
@@ -148,6 +167,9 @@ final class AppState: ObservableObject {
     @Published var webReady = false
     @Published var showCompare = false
     @Published var showPDF = false
+    @Published var showFileImporter = false
+    @Published var compactPopToLibraryTrigger = 0
+    @Published var compactInspectorTrigger = 0
 
     // 北大法宝全文检索与精读工作台状态
     @Published var showPKUSheet: Bool = false
@@ -177,6 +199,8 @@ final class AppState: ObservableObject {
 
     weak var webView: WKWebView?
     private(set) var loadedDocID: String?
+    private var pendingTargetParaIdx: Int?
+    private var pendingHighlightQuery: String?
 
     private init() {
         if ProcessInfo.processInfo.environment["CR_COMPARE"] == "1" {
@@ -300,12 +324,14 @@ final class AppState: ObservableObject {
         searchScope = scope
         caseQuery = query
         executeCaseSearch()
+        compactPopToLibraryTrigger += 1
     }
 
     func filterBySubCategory(_ cause: String) {
         showSidebar = true
         subCategoryFilter = (subCategoryFilter == cause) ? "" : cause
         if isCaseSearchActive { executeCaseSearch() }
+        compactPopToLibraryTrigger += 1
     }
 
     // MARK: - 打开案例
@@ -321,7 +347,10 @@ final class AppState: ObservableObject {
         toc = built.toc
         citeCount = built.citeCount
         loadedDocID = docID
-        pushDocToWeb(targetParaIdx: targetParaIdx, highlightQuery: highlightQuery)
+        if let targetParaIdx { pendingTargetParaIdx = targetParaIdx }
+        if let highlightQuery { pendingHighlightQuery = highlightQuery }
+        pushDocToWeb(targetParaIdx: targetParaIdx ?? pendingTargetParaIdx,
+                     highlightQuery: highlightQuery ?? pendingHighlightQuery)
     }
 
     func openSearchResult(_ res: CaseSearchResult) {
@@ -348,7 +377,9 @@ final class AppState: ObservableObject {
     }
 
     private func pushDocToWeb(targetParaIdx: Int? = nil, highlightQuery: String? = nil) {
-        guard let doc = currentDoc, webView != nil else { return }
+        guard let doc = currentDoc, webView != nil, webReady else { return }
+        pendingTargetParaIdx = nil
+        pendingHighlightQuery = nil
         let paras = currentParas
         let built = HTMLBuilder.render(doc: doc, paras: paras)
         var payload: [String: Any] = [
@@ -485,6 +516,7 @@ final class AppState: ObservableObject {
     // MARK: - 导入（自动识别案例库结构，绝不将 _pdf 误导入）
 
     func pickFiles() {
+        #if os(macOS)
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
@@ -492,8 +524,12 @@ final class AppState: ObservableObject {
         panel.message = "选择要导入的法律文书（PDF / DOCX / DOC / TXT / MD）"
         guard panel.runModal() == .OK else { return }
         importURLs(panel.urls)
+        #elseif os(iOS)
+        showFileImporter = true
+        #endif
     }
 
+    #if os(macOS)
     func pickFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -503,28 +539,45 @@ final class AppState: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         importFolder(url)
     }
+    #endif
 
-    func importURLs(_ urls: [URL]) {
+    func importSecurityScopedURLs(_ urls: [URL]) {
+        importURLs(urls, securityScoped: true)
+    }
+
+    func importURLs(_ urls: [URL], securityScoped: Bool = false) {
         guard !urls.isEmpty else { return }
         importing = true
         importStatus = "正在解析 0/\(urls.count)…"
         Task.detached(priority: .userInitiated) {
             var lastDoc: String?
+            var lastError: String?
             for (i, u) in urls.enumerated() {
+                let accessed = securityScoped ? u.startAccessingSecurityScopedResource() : false
+                defer {
+                    if accessed { u.stopAccessingSecurityScopedResource() }
+                }
                 do {
                     let doc = try Library.shared.importFile(u)
                     lastDoc = doc.id
                 } catch {
+                    lastError = error.localizedDescription
                     NSLog("[CaseReader] 导入失败 \(u.lastPathComponent): \(error.localizedDescription)")
                 }
                 let msg = "正在解析 \(i + 1)/\(urls.count)…"
                 await MainActor.run { self.importStatus = msg }
             }
             let final = lastDoc
+            let errMsg = lastError
             await MainActor.run {
                 self.importing = false
                 self.importStatus = ""
-                if let f = final { self.open(f) }
+                if let f = final {
+                    self.open(f)
+                    self.toast = "已导入文书"
+                } else if let errMsg {
+                    self.toast = errMsg
+                }
             }
         }
     }
@@ -737,6 +790,7 @@ final class AppState: ObservableObject {
     func askAI(_ question: String, selection: String? = nil, paraIdx: Int? = nil) {
         panel = .ai
         showPanel = true
+        compactInspectorTrigger += 1
         ai.ask(question, doc: currentDoc, paras: currentParas,
                focusedPara: paraIdx ?? activeParaIdx, selection: selection)
     }
@@ -746,8 +800,14 @@ final class AppState: ObservableObject {
         js("CR.gotoParaNumber(\(n));")
     }
 
-    // MARK: - 导出 / 打印
+    // MARK: - 导出 / 打印 / 跨平台系统交互
 
+    func prepareMarkdownExportURL() -> URL? {
+        guard let doc = currentDoc else { return nil }
+        return try? library.exportMarkdown(docID: doc.id, includeAnnotations: true)
+    }
+
+    #if os(macOS)
     func exportMarkdown() {
         guard let doc = currentDoc else { return }
         do {
@@ -778,15 +838,45 @@ final class AppState: ObservableObject {
         }())
         op.run()
     }
+    #elseif os(iOS)
+    func printDoc() {
+        guard let wv = webView else { return }
+        let controller = UIPrintInteractionController.shared
+        let printInfo = UIPrintInfo(dictionary: nil)
+        printInfo.jobName = currentDoc?.title ?? "人民法院案例库"
+        printInfo.outputType = .general
+        controller.printInfo = printInfo
+        controller.printFormatter = wv.viewPrintFormatter()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let anchor = CGRect(x: wv.bounds.midX, y: 16, width: 1, height: 1)
+            controller.present(from: anchor, in: wv, animated: true, completionHandler: nil)
+        } else {
+            controller.present(animated: true, completionHandler: nil)
+        }
+    }
+    #endif
+
+    func openExternalURL(_ url: URL) {
+        #if os(macOS)
+        NSWorkspace.shared.open(url)
+        #elseif os(iOS)
+        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        #endif
+    }
 
     func copyToPasteboard(_ s: String, label: String = "已复制") {
+        #if os(macOS)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(s, forType: .string)
+        #elseif os(iOS)
+        UIPasteboard.general.string = s
+        #endif
         toast = label
     }
 }
 
-// MARK: - 应用入口
+#if os(macOS)
+// MARK: - macOS 应用入口
 
 @main
 struct CaseReaderApp: App {
@@ -944,3 +1034,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 }
+#endif

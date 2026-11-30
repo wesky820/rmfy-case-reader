@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import PDFKit
 import AppKit
@@ -207,3 +208,4 @@ struct SourceToggle: View {
         .buttonStyle(.plain)
     }
 }
+#endif
